@@ -2,15 +2,16 @@
   "name": "schoolmansys-mvp",
   "version": "1.0.0",
   "private": true,
-  "description": "Multi-tenant school management SaaS for Kenya (CBE curriculum): runnable Next.js 15 app — tenancy core, 9 service modules, Prisma adapter (167 ports), Auth.js scrypt credentials, 13 screens on 8 API route groups, 188 tests across 14 suites.",
+  "description": "Multi-tenant school management SaaS for Kenya (CBE curriculum): runnable Next.js 15 app \u2014 tenancy core, 9 service modules, Prisma adapter (167 ports), Auth.js scrypt credentials, 13 screens on 8 API route groups, 188 tests across 14 suites.",
   "scripts": {
     "test": "bash assets/run-unit-tests.sh",
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "postinstall": "prisma generate"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

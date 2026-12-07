@@ -117,6 +117,32 @@ actions the context's permission set allows.
 - `POST /api/identity/invitations/accept`, `POST /api/identity/password-reset/accept`
   — hashed single-use tokens; rate-limited 10/min/IP (webhooks 60/min/IP).
 
+## Deploying (Vercel)
+
+The repo deploys to Vercel out of the box: `npm run build` runs
+`prisma generate && next build` (Vercel's npm blocks Prisma's postinstall, so
+the build script generates the client explicitly), and `next.config.mjs`
+skips the Docker-only `standalone` output when `VERCEL` is set.
+
+Required environment variables (Project → Settings → Environment Variables):
+
+- `DATABASE_URL` — a reachable MySQL (managed, or your compose stack via a
+  public endpoint); run `npx prisma migrate deploy` against it once before
+  the first deploy
+- `AUTH_SECRET` — `openssl rand -base64 32`
+- `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`,
+  `MPESA_PASSKEY`, `MPESA_CALLBACK_BASE=https://<your-vercel-domain>` — the
+  callback URL becomes `https://<domain>/api/billing/mpesa/callback`; set it
+  in the Daraja portal too
+- `PAYSTACK_SECRET_KEY` (test or live)
+- optional: `SMS_PROVIDER=http` + `SMS_GATEWAY_URL` (+ `SMS_GATEWAY_API_KEY`,
+  `SMS_SENDER_ID`) to switch SMS from the log provider to a real gateway
+- seed admin: `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` are only
+  needed for `prisma db seed`, not at runtime
+
+After the first deploy, sign in at `https://<domain>/signin` with the seeded
+owner, or invite staff from `/team` (they accept on `/invite`).
+
 ## Git
 
 Published at **https://github.com/AmungaLucas/school_management_system**
