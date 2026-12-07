@@ -57,3 +57,6 @@ export default async function SchoolSetupPage() {
     />
   );
 }
+
+// Per-request page: renders against the resolved tenant context (never prerendered).
+export const dynamic = "force-dynamic";

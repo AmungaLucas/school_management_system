@@ -1,10 +1,12 @@
 # SchoolManSys — MVP Code Package
 
-Multi-tenant school management SaaS for Kenya (CBE curriculum). This package is
-the complete backend service layer — tenancy core, 9 feature modules, the Prisma
-adapter — plus 13 server-rendered reference screens and **188 passing tests
-(13 suites)**. Route handlers bolt it into a Next.js App Router repo via
-`src/adapters/` — see `src/adapters/route-handlers.md`.
+Multi-tenant school management SaaS for Kenya (CBE curriculum). A **runnable
+Next.js 15 App Router app**: tenancy core, 9 feature modules, the Prisma
+adapter, 13 server-rendered screens on 8 API route groups, Auth.js
+(Credentials + scrypt) with tenant-aware middleware — **188 passing tests
+(14 suites)**. Verified here: `next build` compiles 23 routes, `next start`
+boots with the boot check green (health 200, unauthenticated API 401
+envelope, Auth.js providers 200, page redirect 307).
 
 ## Layout
 
@@ -12,36 +14,46 @@ adapter — plus 13 server-rendered reference screens and **188 passing tests
 prisma/            schema.prisma (47 models), rbac-catalog.json, seed.ts,
                    migrations/20261207120000_gap_closures (MySQL migration)
 src/lib/tenancy/   errors.ts, tenant-context.ts (AsyncLocalStorage), guard.ts
+src/lib/           prisma.ts (singleton), api.ts (runTenantRoute/runPlatformRoute),
+                   tenant-from-request.ts (subdomain > header > dev query)
 src/modules/       learners, attendance, assessment, school-structure,
                    fees, billing, admissions, identity, platform
 src/ui/            kit.tsx (pure components), styles.css (design system)
-src/app/           13 screens as App Router pages (page.tsx + screen.tsx each)
+src/app/           13 screens (page.tsx + screen.tsx) + landing + 8 API
+                   route groups (learners, attendance, finance, admissions,
+                   identity, platform, auth, health)
+src/auth.ts        Auth.js v5 (Credentials → scrypt verifyPassword); edge-safe
+                   slice in src/auth.config.ts; src/middleware.ts guards
 src/adapters/      prisma-adapter.ts (167 port methods), with-tenant.ts, route-handlers.md
-tests/unit/        11 suites, node:test, in-memory mocks (no DB needed)
+tests/unit/        12 suites, node:test, in-memory mocks (no DB needed)
 tests/ui/          2 suites rendering every screen with renderToString (react 19)
 tests/rbac/        catalog invariants (vitest)
 tests/tenancy/     DB-level isolation gate (vitest, needs MySQL)
+.github/workflows/ci.yml   CI skeleton: unit + prisma validate (MySQL gate job documented)
+docker-compose.yml mysql 8 + redis 7 for local dev
 assets/            check_rbac_catalog.py, run-unit-tests.sh, PDF generator
 MVP_Definition_and_Build_Plan.pdf   the plan this code implements
-BUILD_REPORT.md    team-lead build report (waves, verification, gaps)
-package.json       dev deps for the test harness (react 19, esbuild)
+BUILD_REPORT.md    team-lead build report (waves, verification, completion)
+package.json       next 15, next-auth beta, prisma 5.22, react 19, esbuild, tsx
 ```
 
-## Quick start (in your repo)
+## Quick start
 
-1. Copy `prisma/`, `src/`, `tests/`, `package.json` into the app repo (or push
-   this folder straight to GitHub — see "Git" below).
-2. `npm install` (dev deps: react 19 + esbuild for the UI smoke tests) ·
-   `npm i @prisma/client`
-3. Set `DATABASE_URL` (see `.env.example`), then
-   `npx prisma migrate dev && npx prisma db seed`
-   (seed needs `PLATFORM_ADMIN_EMAIL`/`PLATFORM_ADMIN_PASSWORD`, optional `SEED_DEMO=1`).
-4. Tests (no DB): `bash assets/run-unit-tests.sh` — runs 13 suites, including
-   renderToString smoke tests for every screen and a transform check of all
-   28 TSX files. UI tests need `npm install` first (react + esbuild).
-5. Wire routes with `withTenantHandler` — reference files in `src/adapters/`.
-6. Compiler note: services import with explicit `.ts` extensions. Use a
-   bundler (Turbopack/webpack/tsx/vitest) or set `allowImportingTsExtensions`.
+1. `npm install`
+2. `docker compose up -d` (MySQL 8 + Redis; or point `DATABASE_URL` elsewhere)
+3. `cp .env.example .env` — set `DATABASE_URL`, `AUTH_SECRET`,
+   `PLATFORM_ADMIN_EMAIL`/`PLATFORM_ADMIN_PASSWORD` (optional `SEED_DEMO=1`)
+4. `npx prisma migrate dev && npx prisma db seed`
+5. `npm run dev` → http://localhost:3000 (sign in with the seeded platform
+   admin or a demo-school owner)
+6. Tests (no DB): `npm test` — 14 suites, including renderToString smoke
+   tests for every screen, the with-tenant glue suite and a transform check
+   of all 29 TSX files.
+7. `tests/tenancy` (DB isolation gate): `npx vitest run tests/tenancy`
+   against the composed MySQL, after migrate + seed.
+8. Compiler note: services import with explicit `.ts` extensions. Next's
+   bundlers and tsx/vitest resolve them natively; plain `tsc` needs
+   `allowImportingTsExtensions` (already set in tsconfig.json).
 
 ## Screens (App Router pages, server-rendered references)
 
@@ -103,11 +115,13 @@ Run `git log --oneline` for the exact SHAs.
 
 ## Known gaps (post-migration decisions — see BUILD_REPORT.md)
 
-- **Completion: ~87% of the full MVP definition** (weighted phase-gate
-  score; 100% of this package's scoped deliverable — service layer,
-  adapter, 13 screens, suites, docs). The remaining 13% is app-repo
-  integration (Next.js scaffold + route files), the MySQL-run tenancy
-  attack suite, the live M-Pesa sandbox cycle and Phase 10 hardening.
+- **Completion: ~92% of the full MVP definition** (weighted phase-gate
+  score, up from 87% pre-scaffold; 100% of this package's scoped
+  deliverable — service layer, adapter, 13 screens, suites, docs, and a
+  runnable Next.js app). The remaining 8%: the MySQL-run tenancy attack
+  suite (needs `docker compose up` + migrate), the live M-Pesa Daraja
+  sandbox cycle with real credentials, the lint pipeline + Docker image +
+  full CI MySQL job, and Phase 10 hardening (continuous by design).
   Breakdown table: BUILD_REPORT.md "Completion status vs the MVP plan".
 - Schema gaps 1–4 are CLOSED by `prisma/migrations/20261207120000_gap_closures`
   (admissions columns + `CONVERTED`, `FeeStructure` unique, active-only

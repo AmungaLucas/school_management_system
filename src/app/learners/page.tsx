@@ -49,3 +49,6 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
     />
   );
 }
+
+// Per-request page: renders against the resolved tenant context (never prerendered).
+export const dynamic = "force-dynamic";

@@ -31,3 +31,6 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
   };
   return <LearnerDetailScreen learner={info} perms={ctx.permissions} />;
 }
+
+// Per-request page: renders against the resolved tenant context (never prerendered).
+export const dynamic = "force-dynamic";

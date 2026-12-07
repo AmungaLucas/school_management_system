@@ -80,3 +80,6 @@ export default async function PaymentDeskPage({ searchParams }: { searchParams: 
     />
   );
 }
+
+// Per-request page: renders against the resolved tenant context (never prerendered).
+export const dynamic = "force-dynamic";

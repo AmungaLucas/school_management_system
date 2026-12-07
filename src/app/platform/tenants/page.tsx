@@ -37,3 +37,6 @@ export default async function PlatformTenantsPage({ searchParams }: { searchPara
     />
   );
 }
+
+// Per-request page: renders against the resolved tenant context (never prerendered).
+export const dynamic = "force-dynamic";

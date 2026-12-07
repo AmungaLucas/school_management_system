@@ -85,3 +85,6 @@ export default async function FeeAssignmentsPage({ searchParams }: { searchParam
 function Ns(v: unknown): string | null {
   return v === null || v === undefined || v === "" ? null : String(v);
 }
+
+// Per-request page: renders against the resolved tenant context (never prerendered).
+export const dynamic = "force-dynamic";

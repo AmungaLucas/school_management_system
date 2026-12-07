@@ -58,3 +58,6 @@ export default async function AdmissionsDeskPage({ searchParams }: { searchParam
 }
 
 type AdmissionsDeskProps = Parameters<typeof AdmissionsDeskScreen>[0];
+
+// Per-request page: renders against the resolved tenant context (never prerendered).
+export const dynamic = "force-dynamic";

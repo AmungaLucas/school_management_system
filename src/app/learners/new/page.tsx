@@ -16,3 +16,6 @@ export default async function RegisterLearnerPage() {
     />
   );
 }
+
+// Per-request page: renders against the resolved tenant context (never prerendered).
+export const dynamic = "force-dynamic";

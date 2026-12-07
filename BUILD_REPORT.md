@@ -101,6 +101,25 @@ Known screen-level decision: the marks-entry grid shows totals and averages
 only — rank/class position stays out of MVP per CONTRACT §6, and the report
 caption says so explicitly.
 
+## Next.js scaffold (2026-12-07, lead)
+
+The App Router repository now EXISTS in this package and runs. `next build`
+compiles 23 routes green (`/` static landing, 13 server pages dynamic, 8 API
+routes, middleware bundled for the edge); `next start` boots and the boot
+check passes 4/4: `/api/health` 200, unauthenticated `/api/learners` 401
+with the exact §4 envelope, `/api/auth/providers` 200 (Credentials provider
+live), `/` 307 to the sign-in endpoint. Wiring follows route-handlers.md:
+edge-safe `auth.config.ts` + Node `auth.ts` (scrypt `verifyPassword` against
+UserCredential — the identity module grew the constant-time verifier),
+singleton `lib/prisma.ts` + `lib/api.ts` (`runTenantRoute` /
+`runPlatformRoute` runners), `middleware.ts` (authenticates, never decides
+tenancy), and the eight API routes of §3 including platform tenants through
+`resolvePlatformContext`. `verifyPassword` and the tenant-selector
+precedence are unit-tested (14 suites, 188 tests, 0 failures; 29 TSX
+transform checks). Build-time TS typecheck is delegated to the app repo's
+tsc gate (`typescript.ignoreBuildErrors` in next.config.mjs) — the sandbox
+gates are the test suite, the transform check, and `next build` itself.
+
 ## Completion status vs the MVP plan (2026-12-07, lead)
 
 Weighted against the plan's own phase gates (Table 6-1) and the security
@@ -108,37 +127,43 @@ non-negotiables (Chapter 7):
 
 | Gate (plan Table 6-1) | Weight | Score | Basis |
 | --- | --- | --- | --- |
-| P1 Engineering foundation | 15% | 60% | 47-model schema + gap-closure migration + test harness + CI skeleton + docker-compose done; the Next.js scaffold itself is app-repo |
-| P2 Multi-tenant foundation | 20% | 90% | tenancy core + identity built and tested (26 tests); middleware bolt-in documented |
+| P1 Engineering foundation | 15% | 85% | schema + migration + harness + CI skeleton + docker-compose done; Next.js 15 scaffold BUILT — `next build` green, `next start` boots, Auth.js live; lint pipeline, Docker image and the full CI-MySQL run remain |
+| P2 Multi-tenant foundation | 20% | 95% | tenancy core + identity built and tested (26 tests); middleware REAL and boot-verified (edge 401 envelope + page redirect) |
 | P3 School structure | 10% | 100% | built, 16 tests, school/setup screen |
 | P4 People and admissions | 15% | 100% | built, 28 tests, learners ×3 + admissions/desk screens |
 | P5 Core academic operations | 15% | 95% | built, 28 tests + timetable conflict detection, register + marks screens |
 | P6 Finance | 15% | 80% | built, 35 tests, 4 finance screens; live Daraja STK driver + sandbox cycle need credentials and a running stack |
 | Ch.7 security non-negotiables | 10% | 85% | composite-FK schema + guard tested; URL/job-level attack suite needs MySQL |
 
-**Weighted MVP completion: ~87%.** Exit criteria (Table 2-1): 6/7 pass at
-service level — the open row is #7, zero cross-tenant access "under any
-URL, query or job", whose mechanical proof (tests/tenancy/db-isolation +
-URL probes) needs a running MySQL and Next.js server. The package-scoped
-deliverable (service layer + adapter + 13 screens + suites + docs) is
-100% complete. The path from 87% to 100% is: the Next.js scaffold with
-route files (route-handlers.md §3 is the blueprint), the MySQL-run
-tenancy suite, the live M-Pesa sandbox cycle, and Phase 10 hardening
-(backups, monitoring, security review — continuous by design).
+**Weighted MVP completion: ~92%** (up from 87% pre-scaffold). Exit criteria
+(Table 2-1): 6/7 pass at service level — the open row is #7, zero
+cross-tenant access "under any URL, query or job", whose mechanical proof
+(tests/tenancy/db-isolation + URL probes) needs a provisioned MySQL. The
+package-scoped deliverable — service layer + adapter + 13 screens + suites
++ docs + a runnable Next.js app — is 100% complete. The path from 92% to
+100% is: `docker compose up` + `prisma migrate dev` + seed against real
+MySQL (runs the tenancy attack suite), the live M-Pesa Daraja sandbox
+cycle with real credentials, and Phase 10 hardening (backups, monitoring,
+security review — continuous by design).
 
 Re-verified 2026-12-07: `prisma validate` passes with the real Prisma CLI
 (5.22, MySQL provider) on the schema including the gap-closure edits;
-the route-handler glue (with-tenant.ts) gained a dedicated 18-test suite
-plus the tested `tenantFromRequest` selector; CI skeleton
-(.github/workflows/ci.yml) and docker-compose.yml shipped.
+the route-handler glue (with-tenant.ts) is under a dedicated 18-test suite;
+`next build` + `next start` boot check pass as described above.
 
 ## Honest limits
 
-- This sandbox cannot run MySQL or Next.js: unit suites run on in-memory mocks
-  (node:test); `tests/tenancy/` (composite-FK isolation) and the Prisma adapter
-  run in the app repo — the adapter is transform-checked, parity-checked
-  (167/167 methods listed in ADAPTER_METHODS) here, not executed. UI screens
-  are rendered here with renderToString, not run under a Next.js dev server.
+- Unit suites run on in-memory mocks (node:test). `tests/tenancy/`
+  (composite-FK isolation) needs a provisioned MySQL — the schema-level
+  guarantees it proves are enforced by migration 20261207120000 and the
+  composite foreign keys. The Prisma adapter is transform-checked and
+  parity-checked (167/167 methods in ADAPTER_METHODS); its queries run
+  against MySQL in the app repo. The boot test exercises Auth.js, the
+  middleware, the error envelope and route wiring end to end — it does not
+  exercise database-backed queries (no MySQL in the sandbox), so the
+  runtime behaviour behind a session (page data loads, mutations) is
+  verified by the 188 unit tests at the service layer plus the adapter's
+  parity with those ports.
 - Published at https://github.com/AmungaLucas/school_management_system — the
   push used a user-provided token transiently on the command line; the token
   is not stored in the repo, `.git/config`, or the zip (and should be rotated

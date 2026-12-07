@@ -51,3 +51,6 @@ export default async function TeamPage() {
     />
   );
 }
+
+// Per-request page: renders against the resolved tenant context (never prerendered).
+export const dynamic = "force-dynamic";

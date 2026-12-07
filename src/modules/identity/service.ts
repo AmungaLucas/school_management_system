@@ -25,7 +25,7 @@
  * unit-testable with an in-memory mock and, in the app, implemented with
  * PrismaClient. Row shapes mirror prisma/schema.prisma models 1:1.
  */
-import { createHash, randomBytes, scryptSync } from "node:crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 import { ConflictError, NotFoundError, ValidationError } from "../../lib/tenancy/errors.ts";
 import {
@@ -249,6 +249,21 @@ function hashPassword(password: string): string {
   const salt = randomBytes(16);
   const derived = scryptSync(password, salt, 64);
   return `scrypt:${salt.toString("hex")}:${derived.toString("hex")}`;
+}
+
+/**
+ * Constant-time scrypt verification — the Auth.js Credentials authorize
+ * callback uses this (route-handlers.md §1). Mirrors hashPassword's
+ * derivation; a malformed stored value fails closed instead of throwing
+ * into the request path.
+ */
+export function verifyPassword(password: string, stored: string): boolean {
+  const parts = stored.split(":");
+  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+  const salt = Buffer.from(parts[1]!, "hex");
+  const expected = Buffer.from(parts[2]!, "hex");
+  const derived = scryptSync(password, salt, expected.length);
+  return expected.length === derived.length && timingSafeEqual(expected, derived);
 }
 
 function toInvitationPublic(invitation: InvitationRow): Record<string, unknown> {

@@ -1,7 +1,11 @@
 # Route-Handler Wiring — Next.js App Router reference
 
 How Next.js App Router route files bind to the tenancy layer and the module
-services. The glue lives in `src/adapters/with-tenant.ts` (framework-free) and
+services. **Status update (2026-12-07): the §3 routes now exist in this
+repository under `src/app/api/**` (learners, attendance register, payment
+allocation, admissions conversion, invitations, platform tenants, auth,
+health) and `next build` + `next start` are verified — §5 remains the
+app-repo assembly checklist (DATABASE_URL, AUTH_SECRET, migrate + seed).** The glue lives in `src/adapters/with-tenant.ts` (framework-free) and
 `src/adapters/prisma-adapter.ts` (the one Db implementation). Services never
 see a request; route files never touch Prisma.
 

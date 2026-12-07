@@ -78,3 +78,6 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
     />
   );
 }
+
+// Per-request page: renders against the resolved tenant context (never prerendered).
+export const dynamic = "force-dynamic";

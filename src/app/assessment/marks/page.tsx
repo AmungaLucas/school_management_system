@@ -76,3 +76,6 @@ export default async function MarksPage({ searchParams }: { searchParams: Promis
     />
   );
 }
+
+// Per-request page: renders against the resolved tenant context (never prerendered).
+export const dynamic = "force-dynamic";
