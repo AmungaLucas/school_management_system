@@ -22,7 +22,7 @@ was modified.
 | lead | integration | cross-module scenario test (5 modules, real services, one store) | 1 scenario |
 | — | prior sessions | tenancy core, learners module, schema, seed, RBAC catalog | 12 + 8 + 15 (rbac/tenancy suites) |
 
-**Final tally: 13 suites, 168 tests, 0 failures** (tenancy-guard 8,
+**Final tally: 13 suites, 170 tests, 0 failures** (tenancy-guard 8,
 learners 12, attendance 14, assessment 14, school-structure 16, fees 17,
 billing 18, admissions 16, identity 18, platform 16, integration-scenario 1,
 ui-kit 7, ui-screens 13) plus a transform check of all 28 TSX files.

@@ -24,6 +24,15 @@ export interface TenantContext {
   roleCodes: string[];
   /** Permission codes resolved from RolePermission rows. */
   permissions: Set<string>;
+  /**
+   * Staff row linked to this user in the tenant (schema-gap closure:
+   * recordedByStaffId / takenByStaffId / issuedByStaffId bridging).
+   * resolveTenantContext does NOT populate it — the adapter resolves
+   * membership→staff after context resolution and assigns it before the
+   * handler runs (see src/adapters/route-handlers.md, "Staff-id bridging").
+   * Null when the user has no staff record.
+   */
+  staffId?: string | null;
   /** Optional request metadata for the audit trail. */
   ipAddress?: string;
   userAgent?: string;

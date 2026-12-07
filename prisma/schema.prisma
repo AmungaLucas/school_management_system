@@ -359,6 +359,7 @@ model Campus {
   school School @relation(fields: [schoolId, tenantId], references: [id, tenantId])
 
   classGroups ClassGroup[]
+  feeStructures FeeStructure[]
 
   @@unique([tenantId, schoolId, code])
   @@index([tenantId])
@@ -655,6 +656,7 @@ model ClassGroup {
   staffAssignments   StaffAssignment[]
   attendanceSessions AttendanceSession[]
   feeStructures      FeeStructure[]
+  targetedApplications AdmissionApplication[]
 
   @@unique([tenantId, schoolId, academicYearId, name])
   @@index([tenantId, schoolId])
@@ -963,6 +965,7 @@ model AdmissionEnquiry {
 
   school         School          @relation(fields: [schoolId, tenantId], references: [id, tenantId])
   educationLevel EducationLevel? @relation(fields: [educationLevelId], references: [id])
+  applications   AdmissionApplication[]
 
   @@index([tenantId, schoolId])
   @@index([schoolId, status])
@@ -986,11 +989,21 @@ model AdmissionApplication {
   decidedAt          DateTime?
   decisionNotes      String?
   convertedLearnerId String?           @unique // set when an accepted application enrols
+  // Schema-gap closure (migration 20261207120000): the enquiry→application
+  // link drives the enquiry CONVERTED state, the target class drives
+  // conversion, guardian/previous-school feed enrolment.
+  enquiryId          String?
+  targetClassGroupId String?
+  guardianName       String?
+  guardianPhone      String?
+  previousSchool     String?
 
   school           School              @relation(fields: [schoolId, tenantId], references: [id, tenantId])
   educationLevel   EducationLevel      @relation(fields: [educationLevelId], references: [id])
   academicYear     AcademicYear        @relation(fields: [academicYearId], references: [id])
   convertedLearner Learner?            @relation("ApplicationConvertedLearner", fields: [convertedLearnerId], references: [id])
+  enquiry          AdmissionEnquiry?   @relation(fields: [enquiryId], references: [id])
+  targetClassGroup ClassGroup?         @relation(fields: [targetClassGroupId], references: [id])
   decisions        AdmissionDecision[]
 
   @@unique([tenantId, applicationNumber])
@@ -1029,6 +1042,7 @@ model AttendanceSession {
   classGroupId   String
   sessionDate    DateTime                @db.Date
   status         AttendanceSessionStatus @default(PENDING)
+  note           String?                 @db.Text
   takenByStaffId String?
   takenAt        DateTime?
   createdAt      DateTime                @default(now())
@@ -1138,8 +1152,10 @@ model FeeStructure {
   termId           String
   educationLevelId String?
   classGroupId     String?
+  campusId         String?
   boardingType     BoardingType @default(BOTH)
   totalAmount      Decimal      @db.Decimal(14, 2)
+  notes            String?      @db.Text
   isActive         Boolean      @default(true)
 
   school         School                 @relation(fields: [schoolId, tenantId], references: [id, tenantId])
@@ -1147,9 +1163,14 @@ model FeeStructure {
   term           AcademicTerm           @relation(fields: [termId], references: [id])
   educationLevel EducationLevel?        @relation(fields: [educationLevelId], references: [id])
   classGroup     ClassGroup?            @relation(fields: [classGroupId], references: [id])
+  campus         Campus?                @relation(fields: [campusId], references: [id])
   items          FeeStructureItem[]
   assignments    LearnerFeeAssignment[]
 
+  // Schema-gap closure: one structure name per class + term. MySQL treats
+  // NULL classGroupId as distinct, so school-wide structures with the same
+  // name remain possible — the service pre-check stays as backstop.
+  @@unique([tenantId, schoolId, termId, classGroupId, name])
   @@index([tenantId, schoolId])
   @@index([academicYearId, termId])
   @@map("fee_structures")
@@ -1162,6 +1183,7 @@ model FeeStructureItem {
   feeCategoryId  String?
   name           String
   amount         Decimal @db.Decimal(14, 2)
+  sortOrder      Int?
   isMandatory    Boolean @default(true)
 
   feeStructure FeeStructure  @relation(fields: [feeStructureId], references: [id])
@@ -1180,7 +1202,15 @@ model LearnerFeeAssignment {
   feeStructureId       String
   termId               String
   customAmountOverride Decimal?            @db.Decimal(14, 2)
+  // Validity window captured by the API (schema-gap closure).
+  startDate            DateTime?           @db.Date
+  endDate              DateTime?           @db.Date
   status               FeeAssignmentStatus @default(ACTIVE)
+  // Schema-gap closure: active-only uniqueness. The service maintains
+  // activeKey = "<tenantId>:<learnerId>:<feeStructureId>" while ACTIVE and
+  // NULLs it on cancel; MySQL allows many NULLs in a unique index, so
+  // CANCELLED rows never block re-assignment (the old pair-unique did).
+  activeKey            String?             @unique
   assignedAt           DateTime            @default(now())
 
   school       School       @relation(fields: [schoolId, tenantId], references: [id, tenantId])
@@ -1188,7 +1218,7 @@ model LearnerFeeAssignment {
   feeStructure FeeStructure @relation(fields: [feeStructureId], references: [id])
   term         AcademicTerm @relation(fields: [termId], references: [id])
 
-  @@unique([tenantId, learnerId, feeStructureId])
+  @@index([tenantId, learnerId, feeStructureId])
   @@index([tenantId, schoolId])
   @@index([learnerId, status])
   @@map("learner_fee_assignments")

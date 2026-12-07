@@ -2,7 +2,7 @@
 
 Multi-tenant school management SaaS for Kenya (CBE curriculum). This package is
 the complete backend service layer — tenancy core, 9 feature modules, the Prisma
-adapter — plus 13 server-rendered reference screens and **168 passing tests
+adapter — plus 13 server-rendered reference screens and **170 passing tests
 (13 suites)**. Route handlers bolt it into a Next.js App Router repo via
 `src/adapters/` — see `src/adapters/route-handlers.md`.
 
