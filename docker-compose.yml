@@ -1,0 +1,39 @@
+# SchoolManSys - local infrastructure (plan day 3: "docker compose up -d mysql redis")
+# Matches .env.example DATABASE_URL. Run from the repo root:
+#   docker compose up -d
+# then: npx prisma migrate dev && npx prisma db seed
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: schoolmansys-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: schoolmansys
+      MYSQL_USER: schoolmansys
+      MYSQL_PASSWORD: schoolmansys
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: schoolmansys-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mysql-data:
+  redis-data:

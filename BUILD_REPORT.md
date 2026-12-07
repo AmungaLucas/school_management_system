@@ -22,10 +22,11 @@ was modified.
 | lead | integration | cross-module scenario test (5 modules, real services, one store) | 1 scenario |
 | — | prior sessions | tenancy core, learners module, schema, seed, RBAC catalog | 12 + 8 + 15 (rbac/tenancy suites) |
 
-**Final tally: 13 suites, 170 tests, 0 failures** (tenancy-guard 8,
-learners 12, attendance 14, assessment 14, school-structure 16, fees 17,
-billing 18, admissions 16, identity 18, platform 16, integration-scenario 1,
-ui-kit 7, ui-screens 13) plus a transform check of all 28 TSX files.
+**Final tally: 14 suites, 188 tests, 0 failures** (tenancy-guard 8,
+with-tenant glue 18, learners 12, attendance 14, assessment 14,
+school-structure 16, fees 17, billing 18, admissions 16, identity 18,
+platform 16, integration-scenario 1, ui-kit 7, ui-screens 13) plus a
+transform check of all 28 TSX files.
 ui-screens renders every CONTRACT.md screen with renderToString and asserts
 the permission rule: actions outside the context's permission set are absent
 from the DOM.
@@ -99,6 +100,37 @@ transform-checks all 28 TSX files.
 Known screen-level decision: the marks-entry grid shows totals and averages
 only — rank/class position stays out of MVP per CONTRACT §6, and the report
 caption says so explicitly.
+
+## Completion status vs the MVP plan (2026-12-07, lead)
+
+Weighted against the plan's own phase gates (Table 6-1) and the security
+non-negotiables (Chapter 7):
+
+| Gate (plan Table 6-1) | Weight | Score | Basis |
+| --- | --- | --- | --- |
+| P1 Engineering foundation | 15% | 60% | 47-model schema + gap-closure migration + test harness + CI skeleton + docker-compose done; the Next.js scaffold itself is app-repo |
+| P2 Multi-tenant foundation | 20% | 90% | tenancy core + identity built and tested (26 tests); middleware bolt-in documented |
+| P3 School structure | 10% | 100% | built, 16 tests, school/setup screen |
+| P4 People and admissions | 15% | 100% | built, 28 tests, learners ×3 + admissions/desk screens |
+| P5 Core academic operations | 15% | 95% | built, 28 tests + timetable conflict detection, register + marks screens |
+| P6 Finance | 15% | 80% | built, 35 tests, 4 finance screens; live Daraja STK driver + sandbox cycle need credentials and a running stack |
+| Ch.7 security non-negotiables | 10% | 85% | composite-FK schema + guard tested; URL/job-level attack suite needs MySQL |
+
+**Weighted MVP completion: ~87%.** Exit criteria (Table 2-1): 6/7 pass at
+service level — the open row is #7, zero cross-tenant access "under any
+URL, query or job", whose mechanical proof (tests/tenancy/db-isolation +
+URL probes) needs a running MySQL and Next.js server. The package-scoped
+deliverable (service layer + adapter + 13 screens + suites + docs) is
+100% complete. The path from 87% to 100% is: the Next.js scaffold with
+route files (route-handlers.md §3 is the blueprint), the MySQL-run
+tenancy suite, the live M-Pesa sandbox cycle, and Phase 10 hardening
+(backups, monitoring, security review — continuous by design).
+
+Re-verified 2026-12-07: `prisma validate` passes with the real Prisma CLI
+(5.22, MySQL provider) on the schema including the gap-closure edits;
+the route-handler glue (with-tenant.ts) gained a dedicated 18-test suite
+plus the tested `tenantFromRequest` selector; CI skeleton
+(.github/workflows/ci.yml) and docker-compose.yml shipped.
 
 ## Honest limits
 

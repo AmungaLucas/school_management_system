@@ -2,7 +2,7 @@
   "name": "schoolmansys-mvp",
   "version": "1.0.0",
   "private": true,
-  "description": "Multi-tenant school management SaaS for Kenya (CBE curriculum): tenancy core, 9 service modules, Prisma adapter, 13 contract screens, 170 tests across 13 suites.",
+  "description": "Multi-tenant school management SaaS for Kenya (CBE curriculum): tenancy core, 9 service modules, Prisma adapter, 13 contract screens, 188 tests across 14 suites.",
   "scripts": {
     "test": "bash assets/run-unit-tests.sh"
   },

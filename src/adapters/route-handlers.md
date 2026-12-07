@@ -183,10 +183,10 @@ export const POST = withTenantHandler({ adapter: prismaAdapter, resolveSession, 
   });
 ```
 
-(The identity service module is not yet in the package; the route calls the
-adapter's reconstructed `IdentityDb` port directly — swap in
-`createInvitation(ctx, identityService, body)` once `src/modules/identity/`
-lands.)
+(The identity service module has since landed in `src/modules/identity/`
+with `inviteUser(ctx, ...)`; prefer it over the raw adapter port — the
+route below keeps the direct `createInvitation` call as the low-level
+reference.)
 
 ### Platform provisioning — `app/api/platform/tenants/route.ts`
 
@@ -268,9 +268,11 @@ Unknown (non-AppError) throws never leak internals — they serialize as 500
 4. **DB bootstrap:** `npx prisma migrate dev && npx prisma db seed` — the seed
    is idempotent (RBAC catalog from `prisma/rbac-catalog.json`, platform admin,
    optional demo school) and safe to re-run after every migration.
-5. **Tests:** `npx vitest run tests/unit` (8 pure suites: tenancy guard +
-   7 module services against the in-memory mocks), `npx vitest run tests/tenancy`
-   against a real MySQL for the schema-isolation suite. The unit mocks double
+5. **Tests:** `npx vitest run tests/unit` (14 pure suites: tenancy guard,
+   with-tenant glue, 9 module services, integration scenario, 2 UI suites —
+   also runnable via `bash assets/run-unit-tests.sh` / `npm test`), then
+   `npx vitest run tests/tenancy` against a real MySQL for the
+   schema-isolation suite. The unit mocks double
    as the adapter contract — keep them in sync when ports evolve.
 6. **`.ts` import extensions:** module and adapter files import with explicit
    `.ts` extensions (they run under Node type-stripping, tsx and vitest). With

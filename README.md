@@ -2,7 +2,7 @@
 
 Multi-tenant school management SaaS for Kenya (CBE curriculum). This package is
 the complete backend service layer — tenancy core, 9 feature modules, the Prisma
-adapter — plus 13 server-rendered reference screens and **170 passing tests
+adapter — plus 13 server-rendered reference screens and **188 passing tests
 (13 suites)**. Route handlers bolt it into a Next.js App Router repo via
 `src/adapters/` — see `src/adapters/route-handlers.md`.
 
@@ -103,6 +103,12 @@ Run `git log --oneline` for the exact SHAs.
 
 ## Known gaps (post-migration decisions — see BUILD_REPORT.md)
 
+- **Completion: ~87% of the full MVP definition** (weighted phase-gate
+  score; 100% of this package's scoped deliverable — service layer,
+  adapter, 13 screens, suites, docs). The remaining 13% is app-repo
+  integration (Next.js scaffold + route files), the MySQL-run tenancy
+  attack suite, the live M-Pesa sandbox cycle and Phase 10 hardening.
+  Breakdown table: BUILD_REPORT.md "Completion status vs the MVP plan".
 - Schema gaps 1–4 are CLOSED by `prisma/migrations/20261207120000_gap_closures`
   (admissions columns + `CONVERTED`, `FeeStructure` unique, active-only
   assignment unique, session note + validity columns, `TenantContext.staffId`).

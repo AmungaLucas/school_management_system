@@ -1,0 +1,61 @@
+# SchoolManSys - CI skeleton (plan Phase 1 gate: "CI green: lint, unit tests,
+# migration run on clean MySQL").
+#
+# Job 1 runs entirely from this package: unit suites (esbuild + node) and the
+# Prisma CLI schema validation. It is green today.
+#
+# Job 2 is the app-repo extension: once this service layer is bolted into the
+# Next.js scaffold (route-handlers.md §5 assembly checklist), uncomment it to
+# boot MySQL 8, run `prisma migrate deploy`, the seed and the tenancy attack
+# suite (tests/tenancy/db-isolation) exactly as the Phase 2 gate requires.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit-and-schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install test toolchain
+        run: npm install
+
+      - name: Unit suites (tenancy guard, 9 modules, integration scenario, UI)
+        run: bash assets/run-unit-tests.sh
+
+      - name: Prisma schema validation (Prisma 5, MySQL provider)
+        run: npx prisma@5.22.0 validate --schema prisma/schema.prisma
+        env:
+          DATABASE_URL: "mysql://ci:ci@localhost:3306/ci_validate"
+
+  # app-repo-gate:
+  #   runs-on: ubuntu-latest
+  #   services:
+  #     mysql:
+  #       image: mysql:8.0
+  #       env:
+  #         MYSQL_ROOT_PASSWORD: root
+  #         MYSQL_DATABASE: schoolmansys
+  #       ports: ["3306:3306"]
+  #       options: >-
+  #         --health-cmd="mysqladmin ping -uroot -proot"
+  #         --health-interval=5s --health-timeout=3s --health-retries=20
+  #   env:
+  #     DATABASE_URL: mysql://root:root@localhost:3306/schoolmansys
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with: { node-version: 22 }
+  #     - run: npm install && npx prisma generate
+  #     - run: npx prisma migrate deploy
+  #     - run: npx prisma db seed
+  #     - run: npx prisma@5.22.0 validate --schema prisma/schema.prisma
+  #     - run: npm test -- tests/unit tests/tenancy
