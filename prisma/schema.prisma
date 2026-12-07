@@ -1,0 +1,1328 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// SchoolManSys — MVP Database Schema (Prisma / MySQL)
+// ─────────────────────────────────────────────────────────────────────────────
+// Implements the ownership model defined in:
+//   • Document 03, Section 2.7  — tenant_id is the mandatory ownership and
+//     isolation boundary; school_id is institutional scope within the tenant.
+//   • Document 04               — identity model: one authentication identity
+//     per person (User), school-specific access (SchoolMembership).
+//   • Document 22, Sections 8.1.1 / 10.4 / 11 — database design rules.
+//
+// Conventions (binding for every model added later):
+//   1. Every tenant-owned table carries tenantId.
+//   2. Institution-specific tables (school-owned records) carry BOTH tenantId
+//      and schoolId, joined through the composite unique School.[id, tenantId]
+//      so a record can never point to a school in another tenant.
+//   3. Uniqueness of school-issued numbers (admission number, invoice number,
+//      receipt number, staff number, class codes) is scoped per tenant.
+//   4. Money is Decimal(14,2), never Float. Currency defaults to KES.
+//   5. Tables map to the snake_case names used in Document 22 Section 11.
+//
+// MVP scope: technical Phases 1–6 of Document 22 Section 37 (identity,
+// tenancy, school structure, people & admissions, core academics, finance).
+// CBE depth, parent portal, communications, welfare, documents, pathways,
+// events, analytics, optional modules and subscription gating are OUT of MVP
+// and extend this schema additively in later phases.
+// ─────────────────────────────────────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Enumerations
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum TenantStatus {
+  PROVISIONING
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum MembershipStatus {
+  INVITED
+  PENDING_ACTIVATION
+  ACTIVE
+  SUSPENDED
+  REVOKED
+  ARCHIVED
+}
+
+enum InvitationType {
+  STAFF
+  PARENT
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum UserStatus {
+  PENDING_ACTIVATION
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum LearnerStatus {
+  ACTIVE
+  GRADUATED
+  TRANSFERRED_OUT
+  WITHDRAWN
+  ARCHIVED
+}
+
+enum EnrolmentStatus {
+  ACTIVE
+  TRANSFERRED_OUT
+  COMPLETED
+  WITHDRAWN
+}
+
+enum StaffStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum StaffAssignmentType {
+  TEACHING
+  CLASS_TEACHER
+  DEPARTMENT_HEAD
+  ADMINISTRATIVE
+}
+
+enum GuardianRelationship {
+  MOTHER
+  FATHER
+  GUARDIAN
+  SPONSOR
+  OTHER
+}
+
+enum GuardianLinkStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  REVOKED
+}
+
+enum GuardianAccessLevel {
+  FULL
+  LIMITED
+  VIEW_ONLY
+}
+
+enum LearnerIdentifierType {
+  BIRTH_CERTIFICATE
+  NEMIS_UPI
+  KNEC_ASSESSMENT_NUMBER
+  PASSPORT
+  ALUMNUS_NUMBER
+  OTHER
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  DATE
+  BOOLEAN
+  SELECT
+}
+
+enum EnquirySource {
+  WALK_IN
+  PHONE
+  WHATSAPP
+  WEBSITE
+  REFERRAL
+  OTHER
+}
+
+enum EnquiryStatus {
+  NEW
+  FOLLOW_UP
+  CONVERTED
+  CLOSED
+}
+
+enum ApplicationStatus {
+  RECEIVED
+  UNDER_REVIEW
+  INTERVIEW_SCHEDULED
+  WAITLISTED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum BoardingType {
+  DAY
+  BOARDING
+  BOTH
+}
+
+enum AcademicYearStatus {
+  PLANNED
+  ACTIVE
+  CLOSED
+}
+
+enum AcademicTermStatus {
+  PLANNED
+  ACTIVE
+  CLOSED
+}
+
+enum AttendanceSessionStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum AssessmentPeriodStatus {
+  PLANNED
+  OPEN
+  CLOSED
+}
+
+enum PaymentMethod {
+  MPESA
+  BANK_TRANSFER
+  CASH
+  CHEQUE
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  REVERSED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum FeeAssignmentStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum SubscriptionPlan {
+  PILOT
+  STARTER
+  GROWTH
+  PREMIUM
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Platform & Tenancy Domain (Document 22 §11.1, Document 03)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// The customer organisation and the ownership/isolation boundary.
+model Tenant {
+  id            String       @id @default(cuid())
+  name          String
+  slug          String       @unique
+  status        TenantStatus @default(PROVISIONING)
+  contactName   String?
+  contactPhone  String?
+  contactEmail  String?
+  provisionedAt DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  domains       TenantDomain[]
+  schools       School[]
+  memberships   SchoolMembership[]
+  invitations   Invitation[]
+  auditLogs     AuditLog[]
+  subscriptions Subscription[]
+
+  @@map("tenants")
+}
+
+/// Custom domains used for tenant resolution (Document 03 §4).
+model TenantDomain {
+  id         String    @id @default(cuid())
+  tenantId   String
+  domain     String    @unique
+  isPrimary  Boolean   @default(false)
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@map("tenant_domains")
+}
+
+/// The educational institution inside a tenant.
+/// The composite unique [id, tenantId] backs every school-scoped composite
+/// foreign key in this schema (Document 03 §2.7.3).
+model School {
+  id                    String   @id @default(cuid())
+  tenantId              String
+  name                  String
+  moeRegistrationNumber String?
+  postalAddress         String?
+  town                  String?
+  county                String?
+  phone                 String?
+  email                 String?
+  logoUrl               String?
+  timezone              String   @default("Africa/Nairobi")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  campuses              Campus[]
+  memberships           SchoolMembership[]
+  invitations           Invitation[]
+  academicYears         AcademicYear[]
+  academicTerms         AcademicTerm[]
+  educationLevels       EducationLevel[]
+  classGroups           ClassGroup[]
+  learningAreas         LearningArea[]
+  enrolments            LearnerEnrolment[]
+  timetableSlots        TimetableSlot[]
+  attendanceSessions    AttendanceSession[]
+  learners              Learner[]
+  guardians             Guardian[]
+  staff                 Staff[]
+  staffAssignments      StaffAssignment[]
+  admissionEnquiries    AdmissionEnquiry[]
+  admissionApplications AdmissionApplication[]
+  admissionDecisions    AdmissionDecision[]
+  feeCategories         FeeCategory[]
+  feeStructures         FeeStructure[]
+  feeAssignments        LearnerFeeAssignment[]
+  invoices              Invoice[]
+  payments              Payment[]
+  receipts              Receipt[]
+  assessmentPeriods     AssessmentPeriod[]
+  assessmentRecords     AssessmentRecord[]
+  customFieldDefs       LearnerCustomFieldDefinition[]
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@map("schools")
+}
+
+/// Physical or operational location belonging to a school (Document 03 §2.4).
+/// MVP ships one main campus per school; the model already supports many.
+model Campus {
+  id       String  @id @default(cuid())
+  tenantId String
+  schoolId String
+  name     String
+  code     String
+  address  String?
+  isMain   Boolean @default(false)
+
+  school School @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+
+  classGroups ClassGroup[]
+
+  @@unique([tenantId, schoolId, code])
+  @@index([tenantId])
+  @@map("campuses")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Identity & Permissions Domain (Document 22 §11.2, Document 04)
+// One authentication identity per person (User); school-specific access is
+// expressed only through SchoolMembership rows (Document 04 §3.1–3.3).
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Central authentication identity. A parent with children in two schools
+/// holds ONE User row and two SchoolMembership rows; email is globally unique.
+model User {
+  id              String     @id @default(cuid())
+  email           String     @unique
+  phoneNumber     String?
+  fullName        String
+  status          UserStatus @default(PENDING_ACTIVATION)
+  isPlatformAdmin Boolean    @default(false)
+  emailVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  credential      UserCredential?
+  sessions        UserSession[]
+  memberships     SchoolMembership[]
+  guardians       Guardian[]
+  staff           Staff[]
+  sentInvitations Invitation[]       @relation("InvitationInvitedBy")
+
+  @@map("users")
+}
+
+/// Credentials are kept off the user row so they can be audited and rotated.
+model UserCredential {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  passwordHash      String
+  passwordUpdatedAt DateTime  @default(now())
+  failedAttempts    Int       @default(0)
+  lockedUntil       DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("user_credentials")
+}
+
+/// Active sessions (server-side session store for Auth.js-compatible flows).
+model UserSession {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("user_sessions")
+}
+
+/// School-specific access relationship (Document 04 §2.2).
+/// Unique per user + tenant: the same person has one membership per school.
+model SchoolMembership {
+  id           String           @id @default(cuid())
+  userId       String
+  tenantId     String
+  schoolId     String? // the tenant's school; derived in the single-school release
+  status       MembershipStatus @default(INVITED)
+  invitedAt    DateTime         @default(now())
+  activatedAt  DateTime?
+  suspendedAt  DateTime?
+  terminatedAt DateTime?
+
+  user   User    @relation(fields: [userId], references: [id])
+  tenant Tenant  @relation(fields: [tenantId], references: [id])
+  school School? @relation(fields: [schoolId], references: [id])
+
+  roles MembershipRole[]
+
+  @@unique([userId, tenantId])
+  @@index([tenantId])
+  @@index([schoolId])
+  @@map("school_memberships")
+}
+
+/// Role catalog. System roles are seeded by the platform; tenants may add
+/// custom roles later (keep tenantId nullable from the start).
+model Role {
+  id          String  @id @default(cuid())
+  code        String  @unique
+  name        String
+  description String?
+  isSystem    Boolean @default(true)
+
+  permissions RolePermission[]
+  memberships MembershipRole[]
+  invitations Invitation[]
+
+  @@map("roles")
+}
+
+/// Named permission codes, e.g. learners.view, finance.payments.record
+/// (Document 04 §2.4).
+model Permission {
+  id          String  @id @default(cuid())
+  code        String  @unique
+  module      String
+  action      String
+  description String?
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String @id @default(cuid())
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model MembershipRole {
+  id           String @id @default(cuid())
+  membershipId String
+  roleId       String
+
+  membership SchoolMembership @relation(fields: [membershipId], references: [id])
+  role       Role             @relation(fields: [roleId], references: [id])
+
+  @@unique([membershipId, roleId])
+  @@map("membership_roles")
+}
+
+/// Single-use invitation tokens (Document 04 §15). Token hash only — never
+/// store the raw token.
+model Invitation {
+  id              String           @id @default(cuid())
+  tenantId        String
+  schoolId        String?
+  type            InvitationType
+  email           String
+  tokenHash       String           @unique
+  roleId          String?
+  status          InvitationStatus @default(PENDING)
+  invitedByUserId String?
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime         @default(now())
+
+  tenant    Tenant  @relation(fields: [tenantId], references: [id])
+  school    School? @relation(fields: [schoolId], references: [id])
+  role      Role?   @relation(fields: [roleId], references: [id])
+  invitedBy User?   @relation("InvitationInvitedBy", fields: [invitedByUserId], references: [id])
+
+  @@index([tenantId])
+  @@index([schoolId])
+  @@map("invitations")
+}
+
+/// Append-only audit trail (Document 22 §23). Not editable through ordinary
+/// application interfaces; no plaintext secrets in before/after payloads.
+model AuditLog {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  actorUserId String?
+  action      String
+  entityType  String
+  entityId    String?
+  beforeData  Json?
+  afterData   Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// School Structure Domain (Document 22 §11.3)
+// All models are school-scoped: composite FK through School.[id, tenantId].
+// ─────────────────────────────────────────────────────────────────────────────
+
+model AcademicYear {
+  id        String             @id @default(cuid())
+  tenantId  String
+  schoolId  String
+  code      String // e.g. "2026"
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  status    AcademicYearStatus @default(PLANNED)
+  isCurrent Boolean            @default(false)
+
+  school        School                 @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  terms         AcademicTerm[]
+  classGroups   ClassGroup[]
+  enrolments    LearnerEnrolment[]
+  feeStructures FeeStructure[]
+  applications  AdmissionApplication[]
+
+  @@unique([tenantId, schoolId, code])
+  @@index([tenantId, schoolId])
+  @@map("academic_years")
+}
+
+model AcademicTerm {
+  id             String             @id @default(cuid())
+  tenantId       String
+  schoolId       String
+  academicYearId String
+  code           String // e.g. "2026-T1"
+  name           String
+  startDate      DateTime
+  endDate        DateTime
+  status         AcademicTermStatus @default(PLANNED)
+  isCurrent      Boolean            @default(false)
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  school       School       @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+
+  timetableSlots    TimetableSlot[]
+  feeStructures     FeeStructure[]
+  feeAssignments    LearnerFeeAssignment[]
+  invoices          Invoice[]
+  assessmentPeriods AssessmentPeriod[]
+
+  @@unique([tenantId, academicYearId, code])
+  @@index([tenantId, schoolId])
+  @@map("academic_terms")
+}
+
+/// CBE education stages/levels, e.g. PP1, PP2, Grade 1 … Grade 9.
+model EducationLevel {
+  id       String  @id @default(cuid())
+  tenantId String
+  schoolId String
+  code     String
+  name     String
+  sequence Int
+  isActive Boolean @default(true)
+
+  school        School                 @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  classGroups   ClassGroup[]
+  learningAreas LearningArea[]
+  applications  AdmissionApplication[]
+  feeStructures FeeStructure[]
+  enquiries     AdmissionEnquiry[]
+
+  @@unique([tenantId, schoolId, code])
+  @@index([tenantId, schoolId])
+  @@map("education_levels")
+}
+
+/// A class for an academic year: grade level + optional stream, optional
+/// main campus, optional class teacher.
+model ClassGroup {
+  id                  String  @id @default(cuid())
+  tenantId            String
+  schoolId            String
+  academicYearId      String
+  educationLevelId    String
+  campusId            String?
+  name                String // e.g. "Grade 4 - Blue"
+  stream              String?
+  capacity            Int?
+  classTeacherStaffId String?
+
+  school         School         @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  academicYear   AcademicYear   @relation(fields: [academicYearId], references: [id])
+  educationLevel EducationLevel @relation(fields: [educationLevelId], references: [id])
+  campus         Campus?        @relation(fields: [campusId], references: [id])
+  classTeacher   Staff?         @relation("ClassTeacherOfClass", fields: [classTeacherStaffId], references: [id])
+
+  enrolments         LearnerEnrolment[]
+  timetableSlots     TimetableSlot[]
+  staffAssignments   StaffAssignment[]
+  attendanceSessions AttendanceSession[]
+  feeStructures      FeeStructure[]
+
+  @@unique([tenantId, schoolId, academicYearId, name])
+  @@index([tenantId, schoolId])
+  @@map("classes")
+}
+
+/// CBE learning areas offered by the school.
+model LearningArea {
+  id               String  @id @default(cuid())
+  tenantId         String
+  schoolId         String
+  code             String
+  name             String
+  educationLevelId String?
+  isCore           Boolean @default(true)
+  isActive         Boolean @default(true)
+
+  school         School          @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  educationLevel EducationLevel? @relation(fields: [educationLevelId], references: [id])
+
+  timetableSlots    TimetableSlot[]
+  staffAssignments  StaffAssignment[]
+  assessmentRecords AssessmentRecord[]
+
+  @@unique([tenantId, schoolId, code])
+  @@index([tenantId, schoolId])
+  @@map("learning_areas")
+}
+
+/// Learner placement in a class for an academic year (Document 22 §11.3).
+model LearnerEnrolment {
+  id             String          @id @default(cuid())
+  tenantId       String
+  schoolId       String
+  learnerId      String
+  classGroupId   String
+  academicYearId String
+  enrolmentDate  DateTime
+  status         EnrolmentStatus @default(ACTIVE)
+  exitDate       DateTime?
+  exitReason     String?
+
+  school       School       @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  learner      Learner      @relation(fields: [learnerId], references: [id])
+  classGroup   ClassGroup   @relation(fields: [classGroupId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+
+  @@unique([tenantId, learnerId, academicYearId])
+  @@index([tenantId, schoolId])
+  @@index([classGroupId])
+  @@map("learner_enrolments")
+}
+
+/// One timetable period in the weekly grid for a term.
+model TimetableSlot {
+  id             String  @id @default(cuid())
+  tenantId       String
+  schoolId       String
+  termId         String
+  classGroupId   String
+  learningAreaId String
+  staffId        String?
+  dayOfWeek      Int // 1=Monday … 5=Friday (7 if Saturday used)
+  startTime      String // "08:00" (HH:mm, school-local)
+  endTime        String
+  classroom      String?
+
+  school       School       @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  term         AcademicTerm @relation(fields: [termId], references: [id])
+  classGroup   ClassGroup   @relation(fields: [classGroupId], references: [id])
+  learningArea LearningArea @relation(fields: [learningAreaId], references: [id])
+  staff        Staff?       @relation("TimetableSlotTeacher", fields: [staffId], references: [id])
+
+  @@unique([tenantId, termId, classGroupId, dayOfWeek, startTime])
+  @@index([tenantId, schoolId])
+  @@index([staffId])
+  @@map("timetable_slots")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// People Domain (Document 22 §11.4, Documents 02 / 04)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Learner {
+  id                     String        @id @default(cuid())
+  tenantId               String
+  schoolId               String
+  admissionNumber        String // unique per tenant (Document 22 §10.4)
+  firstName              String
+  middleName             String?
+  lastName               String
+  dateOfBirth            DateTime?
+  gender                 Gender?
+  status                 LearnerStatus @default(ACTIVE)
+  admissionDate          DateTime?
+  admissionApplicationId String?
+  photoUrl               String?
+  notes                  String?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  school School @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+
+  identifiers              LearnerIdentifier[]
+  customFieldValues        LearnerCustomFieldValue[]
+  guardianLinks            GuardianLink[]
+  emergencyContacts        EmergencyContact[]
+  enrolments               LearnerEnrolment[]
+  invoices                 Invoice[]
+  feeAssignments           LearnerFeeAssignment[]
+  payments                 Payment[]
+  attendanceRecords        AttendanceRecord[]
+  assessmentRecords        AssessmentRecord[]
+  convertedFromApplication AdmissionApplication?     @relation("ApplicationConvertedLearner")
+
+  @@unique([tenantId, admissionNumber])
+  @@index([tenantId, schoolId])
+  @@index([schoolId, status])
+  @@map("learners")
+}
+
+/// Multiple identifiers per learner; none universally mandatory (Doc 01 §26).
+model LearnerIdentifier {
+  id              String                @id @default(cuid())
+  tenantId        String
+  learnerId       String
+  type            LearnerIdentifierType
+  identifierValue String
+  issuedBy        String?
+
+  learner Learner @relation(fields: [learnerId], references: [id])
+
+  @@unique([tenantId, learnerId, type, identifierValue])
+  @@index([tenantId, learnerId])
+  @@map("learner_identifiers")
+}
+
+/// School-defined controlled custom biodata fields (Document 02).
+model LearnerCustomFieldDefinition {
+  id         String          @id @default(cuid())
+  tenantId   String
+  schoolId   String
+  name       String
+  label      String
+  fieldType  CustomFieldType
+  options    Json? // SELECT choices
+  isRequired Boolean         @default(false)
+  isActive   Boolean         @default(true)
+
+  school School                    @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  values LearnerCustomFieldValue[]
+
+  @@unique([tenantId, schoolId, name])
+  @@index([tenantId, schoolId])
+  @@map("learner_custom_field_definitions")
+}
+
+model LearnerCustomFieldValue {
+  id           String @id @default(cuid())
+  tenantId     String
+  learnerId    String
+  definitionId String
+  value        Json? // typed value stored as JSON
+
+  learner    Learner                      @relation(fields: [learnerId], references: [id])
+  definition LearnerCustomFieldDefinition @relation(fields: [definitionId], references: [id])
+
+  @@unique([tenantId, learnerId, definitionId])
+  @@index([tenantId, learnerId])
+  @@map("learner_custom_field_values")
+}
+
+/// Guardian master record inside a school. Optionally linked to a User login
+/// after parent onboarding (Document 04 §13).
+model Guardian {
+  id          String     @id @default(cuid())
+  tenantId    String
+  schoolId    String
+  userId      String? // set when the guardian account is activated
+  firstName   String
+  lastName    String
+  phoneNumber String
+  email       String?
+  occupation  String?
+  status      UserStatus @default(ACTIVE)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  school School         @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  user   User?          @relation(fields: [userId], references: [id])
+  links  GuardianLink[]
+
+  @@index([tenantId, schoolId])
+  @@index([phoneNumber])
+  @@map("guardians")
+}
+
+/// Guardian-to-learner relationship with per-relationship permissions
+/// (Document 04 §13). School-specific and never transferred across schools.
+model GuardianLink {
+  id                     String               @id @default(cuid())
+  tenantId               String
+  learnerId              String
+  guardianId             String
+  relationship           GuardianRelationship
+  isPrimaryContact       Boolean              @default(false)
+  isEmergencyContact     Boolean              @default(false)
+  isAuthorisedPickup     Boolean              @default(false)
+  receivesFinancialComms Boolean              @default(true)
+  receivesAcademicComms  Boolean              @default(true)
+  accessLevel            GuardianAccessLevel  @default(FULL)
+  status                 GuardianLinkStatus   @default(ACTIVE)
+  revokedAt              DateTime?
+
+  learner  Learner  @relation(fields: [learnerId], references: [id])
+  guardian Guardian @relation(fields: [guardianId], references: [id])
+
+  @@unique([tenantId, learnerId, guardianId])
+  @@index([tenantId, learnerId])
+  @@index([tenantId, guardianId])
+  @@map("guardian_links")
+}
+
+model EmergencyContact {
+  id           String  @id @default(cuid())
+  tenantId     String
+  learnerId    String
+  name         String
+  relationship String
+  phoneNumber  String
+  isPrimary    Boolean @default(false)
+
+  learner Learner @relation(fields: [learnerId], references: [id])
+
+  @@index([tenantId, learnerId])
+  @@map("emergency_contacts")
+}
+
+model Staff {
+  id          String      @id @default(cuid())
+  tenantId    String
+  schoolId    String
+  userId      String? // linked when the staff member gets system access
+  staffNumber String // unique per tenant
+  firstName   String
+  lastName    String
+  phoneNumber String?
+  email       String?
+  status      StaffStatus @default(ACTIVE)
+  hiredAt     DateTime?
+
+  school School @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  user   User?  @relation(fields: [userId], references: [id])
+
+  assignments         StaffAssignment[]
+  classTeacherOf      ClassGroup[]        @relation("ClassTeacherOfClass")
+  timetableSlots      TimetableSlot[]     @relation("TimetableSlotTeacher")
+  recordedAttendance  AttendanceSession[] @relation("AttendanceTakenBy")
+  recordedAssessments AssessmentRecord[]  @relation("AssessmentRecordedBy")
+
+  @@unique([tenantId, staffNumber])
+  @@index([tenantId, schoolId])
+  @@map("staff")
+}
+
+model StaffAssignment {
+  id             String              @id @default(cuid())
+  tenantId       String
+  schoolId       String
+  staffId        String
+  assignmentType StaffAssignmentType
+  classGroupId   String?
+  learningAreaId String?
+  academicYearId String?
+  isCurrent      Boolean             @default(true)
+
+  school       School        @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  staff        Staff         @relation(fields: [staffId], references: [id])
+  classGroup   ClassGroup?   @relation(fields: [classGroupId], references: [id])
+  learningArea LearningArea? @relation(fields: [learningAreaId], references: [id])
+
+  @@index([tenantId, schoolId])
+  @@index([staffId])
+  @@map("staff_assignments")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Admissions Domain (Document 22 §11.5, Document 06)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model AdmissionEnquiry {
+  id               String        @id @default(cuid())
+  tenantId         String
+  schoolId         String
+  enquirerName     String
+  phoneNumber      String
+  email            String?
+  learnerName      String?
+  educationLevelId String?
+  source           EnquirySource @default(OTHER)
+  status           EnquiryStatus @default(NEW)
+  notes            String?
+  nextFollowUpAt   DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  school         School          @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  educationLevel EducationLevel? @relation(fields: [educationLevelId], references: [id])
+
+  @@index([tenantId, schoolId])
+  @@index([schoolId, status])
+  @@map("admission_enquiries")
+}
+
+model AdmissionApplication {
+  id                 String            @id @default(cuid())
+  tenantId           String
+  schoolId           String
+  applicationNumber  String // unique per tenant
+  firstName          String
+  middleName         String?
+  lastName           String
+  dateOfBirth        DateTime?
+  gender             Gender?
+  educationLevelId   String
+  academicYearId     String
+  status             ApplicationStatus @default(RECEIVED)
+  appliedAt          DateTime          @default(now())
+  decidedAt          DateTime?
+  decisionNotes      String?
+  convertedLearnerId String?           @unique // set when an accepted application enrols
+
+  school           School              @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  educationLevel   EducationLevel      @relation(fields: [educationLevelId], references: [id])
+  academicYear     AcademicYear        @relation(fields: [academicYearId], references: [id])
+  convertedLearner Learner?            @relation("ApplicationConvertedLearner", fields: [convertedLearnerId], references: [id])
+  decisions        AdmissionDecision[]
+
+  @@unique([tenantId, applicationNumber])
+  @@index([tenantId, schoolId])
+  @@index([schoolId, status])
+  @@map("admission_applications")
+}
+
+/// Decision history: every review step is recorded, not overwritten.
+model AdmissionDecision {
+  id              String            @id @default(cuid())
+  tenantId        String
+  schoolId        String
+  applicationId   String
+  decision        ApplicationStatus
+  notes           String?
+  decidedAt       DateTime          @default(now())
+  decidedByUserId String?
+
+  school      School               @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  application AdmissionApplication @relation(fields: [applicationId], references: [id])
+
+  @@index([tenantId, applicationId])
+  @@map("admission_decisions")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Attendance Domain — MVP core (Document 22 §11.8, Document 08)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// One roll-call session for a class on a school day.
+model AttendanceSession {
+  id             String                  @id @default(cuid())
+  tenantId       String
+  schoolId       String
+  classGroupId   String
+  sessionDate    DateTime                @db.Date
+  status         AttendanceSessionStatus @default(PENDING)
+  takenByStaffId String?
+  takenAt        DateTime?
+  createdAt      DateTime                @default(now())
+
+  school     School             @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  classGroup ClassGroup         @relation(fields: [classGroupId], references: [id])
+  takenBy    Staff?             @relation("AttendanceTakenBy", fields: [takenByStaffId], references: [id])
+  records    AttendanceRecord[]
+
+  @@unique([tenantId, classGroupId, sessionDate])
+  @@index([tenantId, schoolId])
+  @@map("attendance_sessions")
+}
+
+model AttendanceRecord {
+  id         String           @id @default(cuid())
+  tenantId   String
+  sessionId  String
+  learnerId  String
+  status     AttendanceStatus
+  reason     String?
+  recordedAt DateTime         @default(now())
+
+  session AttendanceSession @relation(fields: [sessionId], references: [id])
+  learner Learner           @relation(fields: [learnerId], references: [id])
+
+  @@unique([tenantId, sessionId, learnerId])
+  @@index([tenantId, learnerId])
+  @@map("attendance_records")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Assessment Domain — MVP core (Document 22 §11.7; CBE depth is post-MVP)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model AssessmentPeriod {
+  id        String                 @id @default(cuid())
+  tenantId  String
+  schoolId  String
+  termId    String
+  name      String // e.g. "Opener Assessment", "Mid Term"
+  startDate DateTime
+  endDate   DateTime
+  status    AssessmentPeriodStatus @default(PLANNED)
+
+  school  School             @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  term    AcademicTerm       @relation(fields: [termId], references: [id])
+  records AssessmentRecord[]
+
+  @@unique([tenantId, schoolId, termId, name])
+  @@index([tenantId, schoolId])
+  @@map("assessment_periods")
+}
+
+model AssessmentRecord {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  schoolId           String
+  learnerId          String
+  learningAreaId     String
+  assessmentPeriodId String
+  score              Decimal? @db.Decimal(7, 2)
+  grade              String?
+  remarks            String?
+  recordedByStaffId  String?
+  recordedAt         DateTime @default(now())
+
+  school       School           @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  learner      Learner          @relation(fields: [learnerId], references: [id])
+  learningArea LearningArea     @relation(fields: [learningAreaId], references: [id])
+  period       AssessmentPeriod @relation(fields: [assessmentPeriodId], references: [id])
+  recordedBy   Staff?           @relation("AssessmentRecordedBy", fields: [recordedByStaffId], references: [id])
+
+  @@unique([tenantId, learnerId, learningAreaId, assessmentPeriodId])
+  @@index([tenantId, learnerId])
+  @@map("assessment_records")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Finance Domain (Document 22 §11.9, Document 10)
+// Money = Decimal(14,2). One payment may be allocated across many invoices.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model FeeCategory {
+  id          String  @id @default(cuid())
+  tenantId    String
+  schoolId    String
+  code        String
+  name        String
+  description String?
+  isActive    Boolean @default(true)
+
+  school School             @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  items  FeeStructureItem[]
+
+  @@unique([tenantId, schoolId, code])
+  @@index([tenantId, schoolId])
+  @@map("fee_categories")
+}
+
+model FeeStructure {
+  id               String       @id @default(cuid())
+  tenantId         String
+  schoolId         String
+  name             String
+  academicYearId   String
+  termId           String
+  educationLevelId String?
+  classGroupId     String?
+  boardingType     BoardingType @default(BOTH)
+  totalAmount      Decimal      @db.Decimal(14, 2)
+  isActive         Boolean      @default(true)
+
+  school         School                 @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  academicYear   AcademicYear           @relation(fields: [academicYearId], references: [id])
+  term           AcademicTerm           @relation(fields: [termId], references: [id])
+  educationLevel EducationLevel?        @relation(fields: [educationLevelId], references: [id])
+  classGroup     ClassGroup?            @relation(fields: [classGroupId], references: [id])
+  items          FeeStructureItem[]
+  assignments    LearnerFeeAssignment[]
+
+  @@index([tenantId, schoolId])
+  @@index([academicYearId, termId])
+  @@map("fee_structures")
+}
+
+model FeeStructureItem {
+  id             String  @id @default(cuid())
+  tenantId       String
+  feeStructureId String
+  feeCategoryId  String?
+  name           String
+  amount         Decimal @db.Decimal(14, 2)
+  isMandatory    Boolean @default(true)
+
+  feeStructure FeeStructure  @relation(fields: [feeStructureId], references: [id])
+  feeCategory  FeeCategory?  @relation(fields: [feeCategoryId], references: [id])
+  invoiceItems InvoiceItem[]
+
+  @@index([tenantId, feeStructureId])
+  @@map("fee_structure_items")
+}
+
+model LearnerFeeAssignment {
+  id                   String              @id @default(cuid())
+  tenantId             String
+  schoolId             String
+  learnerId            String
+  feeStructureId       String
+  termId               String
+  customAmountOverride Decimal?            @db.Decimal(14, 2)
+  status               FeeAssignmentStatus @default(ACTIVE)
+  assignedAt           DateTime            @default(now())
+
+  school       School       @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  learner      Learner      @relation(fields: [learnerId], references: [id])
+  feeStructure FeeStructure @relation(fields: [feeStructureId], references: [id])
+  term         AcademicTerm @relation(fields: [termId], references: [id])
+
+  @@unique([tenantId, learnerId, feeStructureId])
+  @@index([tenantId, schoolId])
+  @@index([learnerId, status])
+  @@map("learner_fee_assignments")
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  tenantId      String
+  schoolId      String
+  invoiceNumber String // unique per tenant
+  learnerId     String
+  termId        String
+  issueDate     DateTime
+  dueDate       DateTime
+  currency      String        @default("KES")
+  totalAmount   Decimal       @db.Decimal(14, 2)
+  amountPaid    Decimal       @default(0) @db.Decimal(14, 2)
+  status        InvoiceStatus @default(DRAFT)
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  school      School              @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  learner     Learner             @relation(fields: [learnerId], references: [id])
+  term        AcademicTerm        @relation(fields: [termId], references: [id])
+  items       InvoiceItem[]
+  allocations PaymentAllocation[]
+
+  @@unique([tenantId, invoiceNumber])
+  @@index([tenantId, schoolId])
+  @@index([learnerId, status])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id                 String  @id @default(cuid())
+  tenantId           String
+  invoiceId          String
+  feeStructureItemId String?
+  description        String
+  quantity           Int     @default(1)
+  unitAmount         Decimal @db.Decimal(14, 2)
+  lineTotal          Decimal @db.Decimal(14, 2)
+
+  invoice          Invoice           @relation(fields: [invoiceId], references: [id])
+  feeStructureItem FeeStructureItem? @relation(fields: [feeStructureItemId], references: [id])
+
+  @@index([tenantId, invoiceId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id                     String        @id @default(cuid())
+  tenantId               String
+  schoolId               String
+  reference              String // internal payment reference, unique per tenant
+  learnerId              String?
+  payerName              String
+  payerPhone             String?
+  method                 PaymentMethod
+  amount                 Decimal       @db.Decimal(14, 2)
+  currency               String        @default("KES")
+  status                 PaymentStatus @default(PENDING)
+  paidAt                 DateTime?
+  mpesaReceiptNumber     String?
+  mpesaCheckoutRequestId String?
+  mpesaPhoneNumber       String?
+  bankReference          String?
+  notes                  String?
+  createdAt              DateTime      @default(now())
+
+  school      School              @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  learner     Learner?            @relation(fields: [learnerId], references: [id])
+  allocations PaymentAllocation[]
+  receipts    Receipt[]
+
+  @@unique([tenantId, reference])
+  @@unique([tenantId, mpesaReceiptNumber])
+  @@index([tenantId, schoolId])
+  @@index([learnerId])
+  @@map("payments")
+}
+
+/// Links a confirmed payment to one or many invoices (Document 10 §allocation).
+model PaymentAllocation {
+  id          String   @id @default(cuid())
+  tenantId    String
+  paymentId   String
+  invoiceId   String
+  amount      Decimal  @db.Decimal(14, 2)
+  allocatedAt DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@unique([paymentId, invoiceId])
+  @@index([tenantId])
+  @@map("payment_allocations")
+}
+
+model Receipt {
+  id             String   @id @default(cuid())
+  tenantId       String
+  schoolId       String
+  paymentId      String
+  receiptNumber  String // unique per tenant
+  amount         Decimal  @db.Decimal(14, 2)
+  issuedAt       DateTime @default(now())
+  issuedByUserId String?
+
+  school  School  @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@unique([tenantId, receiptNumber])
+  @@index([tenantId, schoolId])
+  @@map("receipts")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Subscription (minimal record; capability gating engine is post-MVP,
+// Document 20 / Document 22 Phase 9)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  tenantId           String
+  plan               SubscriptionPlan   @default(PILOT)
+  status             SubscriptionStatus @default(TRIALING)
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  notes              String?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId])
+  @@map("subscriptions")
+}

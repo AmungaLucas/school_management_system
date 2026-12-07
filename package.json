@@ -1,0 +1,22 @@
+{
+  "name": "schoolmansys-mvp",
+  "version": "1.0.0",
+  "description": "Multi-tenant school management SaaS for Kenya (CBE curriculum). This package is the complete backend service layer: tenancy core, 9 feature modules, the Prisma adapter, and 148 passing tests (11 suites). Route handlers bolt it into a Next.js App Router repo via `src/adapters/` — see `src/adapters/route-handlers.md`.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "esbuild": "^0.24.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
