@@ -26,9 +26,9 @@ export default auth((req) => {
       { status: 401 },
     );
   }
-  return NextResponse.redirect(new URL("/api/auth/signin", req.nextUrl.origin));
+  return NextResponse.redirect(new URL("/signin", req.nextUrl.origin));
 });
 
 export const config = {
-  matcher: ["/((?!api/auth|api/health|invite|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!api/auth|api/health|api/billing/mpesa/callback|api/billing/paystack/webhook|invite|signin|password-reset|_next/static|_next/image|favicon.ico).*)"],
 };

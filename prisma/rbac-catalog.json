@@ -2,59 +2,288 @@
   "$schema_note": "SchoolManSys RBAC catalog (Document 04 Sections 2.3-2.4). Permission codes use module.area.action. Seeded by prisma/seed.ts; validated by tests/rbac/rbac-catalog.test.ts and scripts/check_rbac_catalog.py.",
   "version": "1.0.0",
   "permissions": [
-    { "code": "platform.tenants.view", "module": "platform", "action": "view", "description": "View tenant list and status in the platform console" },
-    { "code": "platform.tenants.manage", "module": "platform", "action": "manage", "description": "Provision, suspend and archive tenants" },
-    { "code": "platform.console.access", "module": "platform", "action": "access", "description": "Access the internal platform console" },
-
-    { "code": "identity.users.view", "module": "identity", "action": "view", "description": "View user accounts within the school workspace" },
-    { "code": "identity.memberships.view", "module": "identity", "action": "view", "description": "View staff and parent memberships" },
-    { "code": "identity.memberships.manage", "module": "identity", "action": "manage", "description": "Grant, suspend and revoke school memberships" },
-    { "code": "identity.roles.view", "module": "identity", "action": "view", "description": "View role catalog and role assignments" },
-    { "code": "identity.roles.manage", "module": "identity", "action": "manage", "description": "Assign roles to memberships" },
-    { "code": "identity.invitations.manage", "module": "identity", "action": "manage", "description": "Create, revoke and resend staff or parent invitations" },
-    { "code": "identity.audit.view", "module": "identity", "action": "view", "description": "Read the school audit trail" },
-
-    { "code": "school.settings.view", "module": "school", "action": "view", "description": "View school profile, campuses and academic structure" },
-    { "code": "school.settings.manage", "module": "school", "action": "manage", "description": "Edit school profile and campuses" },
-    { "code": "school.years.manage", "module": "school", "action": "manage", "description": "Create academic years and terms, set current period" },
-    { "code": "school.classes.manage", "module": "school", "action": "manage", "description": "Manage education levels, classes, streams and class teachers" },
-    { "code": "school.learningareas.manage", "module": "school", "action": "manage", "description": "Manage learning areas offered by the school" },
-    { "code": "school.timetable.manage", "module": "school", "action": "manage", "description": "Build and edit the weekly timetable grid" },
-    { "code": "school.staff.manage", "module": "school", "action": "manage", "description": "Manage staff records and assignments" },
-
-    { "code": "learners.view", "module": "learners", "action": "view", "description": "View learner biodata (scope refined by class assignment or guardian link)" },
-    { "code": "learners.create", "module": "learners", "action": "create", "description": "Register new learners directly or from accepted applications" },
-    { "code": "learners.update", "module": "learners", "action": "update", "description": "Edit learner biodata and status" },
-    { "code": "learners.archive", "module": "learners", "action": "archive", "description": "Archive or withdraw learners" },
-    { "code": "learners.customfields.manage", "module": "learners", "action": "manage", "description": "Define school custom biodata fields" },
-    { "code": "learners.guardians.manage", "module": "learners", "action": "manage", "description": "Manage guardian records and guardian-learner links" },
-    { "code": "learners.identifiers.manage", "module": "learners", "action": "manage", "description": "Manage learner identifiers such as birth certificate and UPI" },
-
-    { "code": "admissions.enquiries.view", "module": "admissions", "action": "view", "description": "View admission enquiries and follow-ups" },
-    { "code": "admissions.enquiries.manage", "module": "admissions", "action": "manage", "description": "Create and progress admission enquiries" },
-    { "code": "admissions.applications.view", "module": "admissions", "action": "view", "description": "View admission applications and decision history" },
-    { "code": "admissions.applications.create", "module": "admissions", "action": "create", "description": "Create admission applications" },
-    { "code": "admissions.applications.decide", "module": "admissions", "action": "decide", "description": "Record acceptance, rejection, waitlist and interview decisions" },
-    { "code": "admissions.applications.convert", "module": "admissions", "action": "convert", "description": "Convert accepted applications into enrolled learners" },
-
-    { "code": "attendance.sessions.view", "module": "attendance", "action": "view", "description": "View attendance sessions and registers" },
-    { "code": "attendance.sessions.take", "module": "attendance", "action": "take", "description": "Take the daily register for assigned classes" },
-    { "code": "attendance.records.update", "module": "attendance", "action": "update", "description": "Correct attendance records after submission" },
-    { "code": "attendance.reports.view", "module": "attendance", "action": "view", "description": "View attendance summaries and reports" },
-
-    { "code": "assessment.periods.manage", "module": "assessment", "action": "manage", "description": "Create assessment periods and open or close them" },
-    { "code": "assessment.records.view", "module": "assessment", "action": "view", "description": "View recorded assessment marks" },
-    { "code": "assessment.records.record", "module": "assessment", "action": "record", "description": "Enter marks for assigned classes and learning areas" },
-    { "code": "assessment.reports.view", "module": "assessment", "action": "view", "description": "View learner assessment summaries" },
-
-    { "code": "finance.fees.manage", "module": "finance", "action": "manage", "description": "Manage fee categories, structures and learner fee assignments" },
-    { "code": "finance.invoices.view", "module": "finance", "action": "view", "description": "View invoices and balances" },
-    { "code": "finance.invoices.issue", "module": "finance", "action": "issue", "description": "Generate and issue invoices" },
-    { "code": "finance.payments.view", "module": "finance", "action": "view", "description": "View payments and allocations" },
-    { "code": "finance.payments.record", "module": "finance", "action": "record", "description": "Record and confirm payments, including M-Pesa callbacks" },
-    { "code": "finance.payments.allocate", "module": "finance", "action": "allocate", "description": "Allocate confirmed payments across invoices" },
-    { "code": "finance.receipts.view", "module": "finance", "action": "view", "description": "View issued receipts" },
-    { "code": "finance.receipts.issue", "module": "finance", "action": "issue", "description": "Issue receipts for confirmed payments" }
+    {
+      "code": "platform.tenants.view",
+      "module": "platform",
+      "action": "view",
+      "description": "View tenant list and status in the platform console"
+    },
+    {
+      "code": "platform.tenants.manage",
+      "module": "platform",
+      "action": "manage",
+      "description": "Provision, suspend and archive tenants"
+    },
+    {
+      "code": "platform.console.access",
+      "module": "platform",
+      "action": "access",
+      "description": "Access the internal platform console"
+    },
+    {
+      "code": "identity.users.view",
+      "module": "identity",
+      "action": "view",
+      "description": "View user accounts within the school workspace"
+    },
+    {
+      "code": "identity.memberships.view",
+      "module": "identity",
+      "action": "view",
+      "description": "View staff and parent memberships"
+    },
+    {
+      "code": "identity.memberships.manage",
+      "module": "identity",
+      "action": "manage",
+      "description": "Grant, suspend and revoke school memberships"
+    },
+    {
+      "code": "identity.roles.view",
+      "module": "identity",
+      "action": "view",
+      "description": "View role catalog and role assignments"
+    },
+    {
+      "code": "identity.roles.manage",
+      "module": "identity",
+      "action": "manage",
+      "description": "Assign roles to memberships"
+    },
+    {
+      "code": "identity.invitations.manage",
+      "module": "identity",
+      "action": "manage",
+      "description": "Create, revoke and resend staff or parent invitations"
+    },
+    {
+      "code": "identity.audit.view",
+      "module": "identity",
+      "action": "view",
+      "description": "Read the school audit trail"
+    },
+    {
+      "code": "school.settings.view",
+      "module": "school",
+      "action": "view",
+      "description": "View school profile, campuses and academic structure"
+    },
+    {
+      "code": "school.settings.manage",
+      "module": "school",
+      "action": "manage",
+      "description": "Edit school profile and campuses"
+    },
+    {
+      "code": "school.years.manage",
+      "module": "school",
+      "action": "manage",
+      "description": "Create academic years and terms, set current period"
+    },
+    {
+      "code": "school.classes.manage",
+      "module": "school",
+      "action": "manage",
+      "description": "Manage education levels, classes, streams and class teachers"
+    },
+    {
+      "code": "school.learningareas.manage",
+      "module": "school",
+      "action": "manage",
+      "description": "Manage learning areas offered by the school"
+    },
+    {
+      "code": "school.timetable.manage",
+      "module": "school",
+      "action": "manage",
+      "description": "Build and edit the weekly timetable grid"
+    },
+    {
+      "code": "school.staff.manage",
+      "module": "school",
+      "action": "manage",
+      "description": "Manage staff records and assignments"
+    },
+    {
+      "code": "learners.view",
+      "module": "learners",
+      "action": "view",
+      "description": "View learner biodata (scope refined by class assignment or guardian link)"
+    },
+    {
+      "code": "learners.create",
+      "module": "learners",
+      "action": "create",
+      "description": "Register new learners directly or from accepted applications"
+    },
+    {
+      "code": "learners.update",
+      "module": "learners",
+      "action": "update",
+      "description": "Edit learner biodata and status"
+    },
+    {
+      "code": "learners.archive",
+      "module": "learners",
+      "action": "archive",
+      "description": "Archive or withdraw learners"
+    },
+    {
+      "code": "learners.customfields.manage",
+      "module": "learners",
+      "action": "manage",
+      "description": "Define school custom biodata fields"
+    },
+    {
+      "code": "learners.guardians.manage",
+      "module": "learners",
+      "action": "manage",
+      "description": "Manage guardian records and guardian-learner links"
+    },
+    {
+      "code": "learners.identifiers.manage",
+      "module": "learners",
+      "action": "manage",
+      "description": "Manage learner identifiers such as birth certificate and UPI"
+    },
+    {
+      "code": "admissions.enquiries.view",
+      "module": "admissions",
+      "action": "view",
+      "description": "View admission enquiries and follow-ups"
+    },
+    {
+      "code": "admissions.enquiries.manage",
+      "module": "admissions",
+      "action": "manage",
+      "description": "Create and progress admission enquiries"
+    },
+    {
+      "code": "admissions.applications.view",
+      "module": "admissions",
+      "action": "view",
+      "description": "View admission applications and decision history"
+    },
+    {
+      "code": "admissions.applications.create",
+      "module": "admissions",
+      "action": "create",
+      "description": "Create admission applications"
+    },
+    {
+      "code": "admissions.applications.decide",
+      "module": "admissions",
+      "action": "decide",
+      "description": "Record acceptance, rejection, waitlist and interview decisions"
+    },
+    {
+      "code": "admissions.applications.convert",
+      "module": "admissions",
+      "action": "convert",
+      "description": "Convert accepted applications into enrolled learners"
+    },
+    {
+      "code": "attendance.sessions.view",
+      "module": "attendance",
+      "action": "view",
+      "description": "View attendance sessions and registers"
+    },
+    {
+      "code": "attendance.sessions.take",
+      "module": "attendance",
+      "action": "take",
+      "description": "Take the daily register for assigned classes"
+    },
+    {
+      "code": "attendance.records.update",
+      "module": "attendance",
+      "action": "update",
+      "description": "Correct attendance records after submission"
+    },
+    {
+      "code": "attendance.reports.view",
+      "module": "attendance",
+      "action": "view",
+      "description": "View attendance summaries and reports"
+    },
+    {
+      "code": "assessment.periods.manage",
+      "module": "assessment",
+      "action": "manage",
+      "description": "Create assessment periods and open or close them"
+    },
+    {
+      "code": "assessment.records.view",
+      "module": "assessment",
+      "action": "view",
+      "description": "View recorded assessment marks"
+    },
+    {
+      "code": "assessment.records.record",
+      "module": "assessment",
+      "action": "record",
+      "description": "Enter marks for assigned classes and learning areas"
+    },
+    {
+      "code": "assessment.reports.view",
+      "module": "assessment",
+      "action": "view",
+      "description": "View learner assessment summaries"
+    },
+    {
+      "code": "finance.fees.manage",
+      "module": "finance",
+      "action": "manage",
+      "description": "Manage fee categories, structures and learner fee assignments"
+    },
+    {
+      "code": "finance.invoices.view",
+      "module": "finance",
+      "action": "view",
+      "description": "View invoices and balances"
+    },
+    {
+      "code": "finance.invoices.issue",
+      "module": "finance",
+      "action": "issue",
+      "description": "Generate and issue invoices"
+    },
+    {
+      "code": "finance.payments.view",
+      "module": "finance",
+      "action": "view",
+      "description": "View payments and allocations"
+    },
+    {
+      "code": "finance.payments.record",
+      "module": "finance",
+      "action": "record",
+      "description": "Record and confirm payments, including M-Pesa callbacks"
+    },
+    {
+      "code": "finance.payments.allocate",
+      "module": "finance",
+      "action": "allocate",
+      "description": "Allocate confirmed payments across invoices"
+    },
+    {
+      "code": "finance.receipts.view",
+      "module": "finance",
+      "action": "view",
+      "description": "View issued receipts"
+    },
+    {
+      "code": "finance.receipts.issue",
+      "module": "finance",
+      "action": "issue",
+      "description": "Issue receipts for confirmed payments"
+    },
+    {
+      "code": "notifications.manage",
+      "module": "notifications",
+      "action": "manage",
+      "description": "Send SMS notifications to guardians and manage the notification ledger"
+    }
   ],
   "roles": [
     {
@@ -70,18 +299,46 @@
       "description": "Day-to-day administration without financial editing rights",
       "isSystem": true,
       "permissions": [
-        "identity.users.view", "identity.memberships.view", "identity.memberships.manage",
-        "identity.roles.view", "identity.roles.manage", "identity.invitations.manage", "identity.audit.view",
-        "school.settings.view", "school.settings.manage", "school.years.manage", "school.classes.manage",
-        "school.learningareas.manage", "school.timetable.manage", "school.staff.manage",
-        "learners.view", "learners.create", "learners.update", "learners.archive",
-        "learners.customfields.manage", "learners.guardians.manage", "learners.identifiers.manage",
-        "admissions.enquiries.view", "admissions.enquiries.manage",
-        "admissions.applications.view", "admissions.applications.create",
-        "admissions.applications.decide", "admissions.applications.convert",
-        "attendance.sessions.view", "attendance.sessions.take", "attendance.records.update", "attendance.reports.view",
-        "assessment.periods.manage", "assessment.records.view", "assessment.records.record", "assessment.reports.view",
-        "finance.fees.manage", "finance.invoices.view", "finance.payments.view", "finance.receipts.view"
+        "identity.users.view",
+        "identity.memberships.view",
+        "identity.memberships.manage",
+        "identity.roles.view",
+        "identity.roles.manage",
+        "identity.invitations.manage",
+        "identity.audit.view",
+        "school.settings.view",
+        "school.settings.manage",
+        "school.years.manage",
+        "school.classes.manage",
+        "school.learningareas.manage",
+        "school.timetable.manage",
+        "school.staff.manage",
+        "learners.view",
+        "learners.create",
+        "learners.update",
+        "learners.archive",
+        "learners.customfields.manage",
+        "learners.guardians.manage",
+        "learners.identifiers.manage",
+        "admissions.enquiries.view",
+        "admissions.enquiries.manage",
+        "admissions.applications.view",
+        "admissions.applications.create",
+        "admissions.applications.decide",
+        "admissions.applications.convert",
+        "attendance.sessions.view",
+        "attendance.sessions.take",
+        "attendance.records.update",
+        "attendance.reports.view",
+        "assessment.periods.manage",
+        "assessment.records.view",
+        "assessment.records.record",
+        "assessment.reports.view",
+        "finance.fees.manage",
+        "finance.invoices.view",
+        "finance.payments.view",
+        "finance.receipts.view",
+        "notifications.manage"
       ]
     },
     {
@@ -90,13 +347,27 @@
       "description": "Academic oversight of classes, timetable, attendance and assessment",
       "isSystem": true,
       "permissions": [
-        "identity.users.view", "identity.memberships.view", "identity.audit.view",
-        "school.settings.view", "school.years.manage", "school.classes.manage",
-        "school.learningareas.manage", "school.timetable.manage", "school.staff.manage",
-        "learners.view", "learners.guardians.manage",
-        "attendance.sessions.view", "attendance.sessions.take", "attendance.records.update", "attendance.reports.view",
-        "assessment.periods.manage", "assessment.records.view", "assessment.records.record", "assessment.reports.view",
-        "finance.invoices.view", "finance.receipts.view"
+        "identity.users.view",
+        "identity.memberships.view",
+        "identity.audit.view",
+        "school.settings.view",
+        "school.years.manage",
+        "school.classes.manage",
+        "school.learningareas.manage",
+        "school.timetable.manage",
+        "school.staff.manage",
+        "learners.view",
+        "learners.guardians.manage",
+        "attendance.sessions.view",
+        "attendance.sessions.take",
+        "attendance.records.update",
+        "attendance.reports.view",
+        "assessment.periods.manage",
+        "assessment.records.view",
+        "assessment.records.record",
+        "assessment.reports.view",
+        "finance.invoices.view",
+        "finance.receipts.view"
       ]
     },
     {
@@ -106,9 +377,14 @@
       "isSystem": true,
       "permissions": [
         "school.settings.view",
-        "learners.view", "learners.guardians.manage",
-        "attendance.sessions.view", "attendance.sessions.take", "attendance.records.update",
-        "assessment.records.view", "assessment.records.record", "assessment.reports.view"
+        "learners.view",
+        "learners.guardians.manage",
+        "attendance.sessions.view",
+        "attendance.sessions.take",
+        "attendance.records.update",
+        "assessment.records.view",
+        "assessment.records.record",
+        "assessment.reports.view"
       ]
     },
     {
@@ -120,7 +396,9 @@
         "school.settings.view",
         "learners.view",
         "attendance.sessions.view",
-        "assessment.records.view", "assessment.records.record", "assessment.reports.view"
+        "assessment.records.view",
+        "assessment.records.record",
+        "assessment.reports.view"
       ]
     },
     {
@@ -131,9 +409,15 @@
       "permissions": [
         "school.settings.view",
         "learners.view",
-        "finance.fees.manage", "finance.invoices.view", "finance.invoices.issue",
-        "finance.payments.view", "finance.payments.record", "finance.payments.allocate",
-        "finance.receipts.view", "finance.receipts.issue"
+        "finance.fees.manage",
+        "finance.invoices.view",
+        "finance.invoices.issue",
+        "finance.payments.view",
+        "finance.payments.record",
+        "finance.payments.allocate",
+        "finance.receipts.view",
+        "finance.receipts.issue",
+        "notifications.manage"
       ]
     },
     {
@@ -143,10 +427,14 @@
       "isSystem": true,
       "permissions": [
         "school.settings.view",
-        "learners.view", "learners.create",
-        "admissions.enquiries.view", "admissions.enquiries.manage",
-        "admissions.applications.view", "admissions.applications.create",
-        "admissions.applications.decide", "admissions.applications.convert"
+        "learners.view",
+        "learners.create",
+        "admissions.enquiries.view",
+        "admissions.enquiries.manage",
+        "admissions.applications.view",
+        "admissions.applications.create",
+        "admissions.applications.decide",
+        "admissions.applications.convert"
       ]
     },
     {
@@ -155,8 +443,11 @@
       "description": "Portal-ready: own linked learners only, limited by guardian-link access level",
       "isSystem": true,
       "permissions": [
-        "learners.view", "attendance.reports.view", "assessment.reports.view",
-        "finance.invoices.view", "finance.receipts.view"
+        "learners.view",
+        "attendance.reports.view",
+        "assessment.reports.view",
+        "finance.invoices.view",
+        "finance.receipts.view"
       ]
     }
   ]

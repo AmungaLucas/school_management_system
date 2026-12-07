@@ -132,3 +132,21 @@ details.dialog[open] summary { margin-bottom: 10px; }
   .page-actions, .card-actions { margin-left: 0; }
   .form-grid { grid-template-columns: 1fr; }
 }
+
+/* ── Auth / public pages (signin, invite, password-reset) ─────────────────── */
+.auth-page { max-width: 520px; margin: 4rem auto; padding: 0 1rem; }
+.auth-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.5rem; }
+.auth-card h1 { margin: 0 0 0.25rem; }
+.auth-card input { padding: 0.55rem 0.7rem; border: 1px solid var(--border, #d0d7de); border-radius: 8px; font: inherit; }
+.auth-card .btn { margin-top: 0.75rem; }
+
+/* ── Report cards / timetable forms ───────────────────────────────────────── */
+.report-picker, .slot-form { display: flex; flex-direction: column; gap: 0.5rem; max-width: 420px; }
+.report-picker select, .slot-form select, .slot-form input { padding: 0.45rem 0.6rem; border: 1px solid var(--border, #d0d7de); border-radius: 8px; font: inherit; }
+
+/* ── Print: the report card becomes the paper artifact ───────────────────── */
+@media print {
+  .print-hide { display: none !important; }
+  .print-line { font-size: 1.05rem; }
+  body { background: #fff; }
+}

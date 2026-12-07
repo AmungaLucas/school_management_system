@@ -124,7 +124,6 @@ export function AdmissionsDeskScreen({ enquiries, applications, selectedApplicat
               ])}
             />
           </Section>
-          {selectedApplication.status === undefined ? null : null}
           {canConvert ? (
             <Section title="Conversion" description={`Enrol ${selectedApplication.applicantName} into ${selectedApplication.targetClassName ?? "the target class"} — the dialog stays disabled unless the application is ACCEPTED.`}>
               {selectedApplication.decisions.some((d) => d.decision === "ACCEPTED") ? (

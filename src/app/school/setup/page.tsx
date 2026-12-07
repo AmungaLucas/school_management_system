@@ -41,7 +41,7 @@ export default async function SchoolSetupPage() {
     isCore: Boolean(a.isCore),
   }));
   const slots: SlotInfo[] = (await adapter.listTimetableSlots({ tenantId: ctx.tenantId })).map((s) => {
-    const extra = s as Record<string, unknown>;
+    const extra = s as unknown as Record<string, unknown>;
     return {
       dayOfWeek: Number(s.dayOfWeek), startTime: String(s.startTime), endTime: String(s.endTime),
       areaName: S(extra.areaName ?? extra.learningAreaName ?? "—"),

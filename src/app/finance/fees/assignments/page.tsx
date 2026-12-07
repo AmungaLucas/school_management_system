@@ -2,7 +2,8 @@
 import { getTenantContext } from "../../../../lib/tenancy/tenant-context.ts";
 import { buildPrismaAdapter } from "../../../../adapters/prisma-adapter.ts";
 import { prisma } from "../../../../lib/prisma.ts";
-import { listAssignments, listLearners, listStructures } from "../../../../modules/fees/service.ts";
+import { listLearners } from "../../../../modules/learners/service.ts";
+import { listAssignments, listStructures } from "../../../../modules/fees/service.ts";
 import { FeeAssignmentScreen, type AssignmentRowInfo, type StructurePickOption } from "./screen.tsx";
 
 const adapter = buildPrismaAdapter(prisma);

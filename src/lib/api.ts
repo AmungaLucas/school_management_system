@@ -61,6 +61,26 @@ export async function runTenantRoute(request: Request, handler: TenantRouteHandl
   return Response.json(result.body, { status: result.status });
 }
 
+/**
+ * PUBLIC pre-auth routes (Safaricom/Paystack webhooks, invite acceptance,
+ * password reset acceptance): no session and no tenant context — the handler
+ * receives the raw Request. Every throw still funnels through the §4 envelope
+ * (unknown errors → 500 INTERNAL, no internals leak).
+ */
+export async function runPublicRoute(
+  request: Request,
+  handler: (request: Request) => Promise<Response | unknown>,
+): Promise<Response> {
+  try {
+    const produced = await handler(request);
+    if (produced instanceof Response) return produced;
+    return Response.json(produced, { status: 200 });
+  } catch (err) {
+    const envelope = toErrorEnvelope(err);
+    return Response.json(envelope.body, { status: envelope.status });
+  }
+}
+
 /** Platform console routes: session + isPlatformAdmin gate, then the service. */
 export async function runPlatformRoute(
   request: Request,

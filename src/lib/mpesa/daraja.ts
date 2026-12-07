@@ -86,6 +86,34 @@ export interface StkPushInput {
   callbackPath?: string;
 }
 
+/** Raw Daraja payload field names are PascalCase (mapped to our camelCase). */
+interface DarajaStkPushResponse {
+  MerchantRequestID?: string;
+  CheckoutRequestID?: string;
+  ResponseCode?: string;
+  ResponseDescription?: string;
+  CustomerMessage?: string;
+}
+
+interface DarajaStkQueryResponse {
+  ResponseCode?: string;
+  ResponseDescription?: string;
+  MerchantRequestID?: string;
+  CheckoutRequestID?: string;
+  ResultCode?: string | number;
+  ResultDesc?: string;
+}
+
+interface DarajaOAuthResponse {
+  access_token?: string;
+  expires_in?: string;
+}
+
+interface DarajaCallbackItem {
+  Name?: string;
+  Value?: unknown;
+}
+
 export interface StkPushResult {
   responseCode: string;
   responseDescription: string;
@@ -151,7 +179,7 @@ export async function darajaOAuth(cfg: DarajaConfig, fetchImpl: typeof fetch = f
     fetchImpl,
     `${cfg.baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
     { headers: { Authorization: `Basic ${Buffer.from(`${cfg.consumerKey}:${cfg.consumerSecret}`).toString("base64")}` } },
-  )) as { access_token?: string };
+  )) as DarajaOAuthResponse;
   if (!body?.access_token) {
     throw new DarajaError(0, body, "Daraja OAuth response had no access_token");
   }
@@ -196,7 +224,7 @@ export async function darajaStkPush(
         TransactionDesc: input.transactionDesc,
       }),
     },
-  )) as Partial<StkPushResult>;
+  )) as DarajaStkPushResponse;
   if (body.ResponseCode !== "0") {
     throw new DarajaError(0, body, `STK push rejected: ${body.ResponseDescription ?? "no description"}`);
   }
@@ -234,7 +262,7 @@ export async function darajaStkQuery(
         CheckoutRequestID: checkoutRequestId,
       }),
     },
-  )) as Partial<StkQueryResult>;
+  )) as DarajaStkQueryResponse;
   return {
     responseCode: body.ResponseCode ?? "",
     resultDesc: body.ResultDesc ?? body.ResponseDescription ?? "",
@@ -270,7 +298,7 @@ export interface StkCallbackResult {
 /** Parse and validate the raw callback body (pure - unit tested). */
 export function parseStkCallback(raw: unknown): StkCallbackResult {
   const root = raw as {
-    Body?: { stkCallback?: Record<string, unknown> };
+    Body?: { stkCallback?: Record<string, unknown> & { CallbackMetadata?: { Item?: DarajaCallbackItem[] } } };
   };
   const cb = root?.Body?.stkCallback;
   if (!cb || typeof cb.CheckoutRequestID !== "string" || typeof cb.ResultCode === "undefined") {
@@ -279,9 +307,7 @@ export function parseStkCallback(raw: unknown): StkCallbackResult {
       "Malformed M-Pesa callback: Body.stkCallback with CheckoutRequestID and ResultCode is required",
     );
   }
-  const items = Array.isArray(cb.CallbackMetadata?.Item)
-    ? (cb.CallbackMetadata.Item as Array<{ Name?: string; Value?: unknown }>)
-    : [];
+  const items = Array.isArray(cb.CallbackMetadata?.Item) ? cb.CallbackMetadata.Item : [];
   const pick = (name: string): unknown => items.find((i) => i.Name === name)?.Value;
 
   const resultCode = String(cb.ResultCode);

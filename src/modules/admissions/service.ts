@@ -98,7 +98,7 @@ export interface AdmissionsDbPort extends LearnersDb {
 // Application: ACCEPTED / REJECTED / WITHDRAWN (+ CONVERTED) are terminal;
 // WITHDRAWN is allowed from every non-terminal state.
 
-const ENQUIRY_TRANSITIONS: Record<string, readonly Array<Exclude<EnquiryStatus, "NEW">>[]> = {
+const ENQUIRY_TRANSITIONS: Record<string, readonly Exclude<EnquiryStatus, "NEW">[]> = {
   NEW: ["FOLLOW_UP", "CLOSED"],
   FOLLOW_UP: ["CONVERTED", "CLOSED"],
 };
@@ -232,7 +232,7 @@ export async function progressEnquiry(
   assertSameTenant(ctx, enquiry.tenantId);
 
   const allowed = ENQUIRY_TRANSITIONS[enquiry.status] ?? [];
-  if (!allowed.includes(data.status)) {
+  if (!allowed.includes(data.status as Exclude<EnquiryStatus, "NEW">)) {
     throw new ConflictError(`Cannot progress enquiry from ${enquiry.status} to ${data.status}`);
   }
   if (data.status === "CONVERTED") {

@@ -12,6 +12,9 @@ export const authConfig = {
   // behind a trusted proxy the app repo pins AUTH_URL instead.
   trustHost: true,
   session: { strategy: "jwt" },
+  // Branded sign-in screen (audit Ch.5 §5.1): the middleware redirects
+  // unauthenticated page visits here instead of the bare Auth.js endpoint.
+  pages: { signIn: "/signin" },
   providers: [], // Credentials provider is added in auth.ts (Node runtime)
   callbacks: {
     jwt({ token, user }) {

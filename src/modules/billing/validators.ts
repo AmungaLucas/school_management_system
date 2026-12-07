@@ -13,11 +13,11 @@ import type { FieldError } from "../../lib/tenancy/errors.ts";
 
 // ── Enums (mirror prisma/schema.prisma) ──────────────────────────────────────
 
-export type PaymentMethod = "MPESA" | "BANK_TRANSFER" | "CASH" | "CHEQUE" | "OTHER";
+export type PaymentMethod = "MPESA" | "BANK_TRANSFER" | "CASH" | "CHEQUE" | "CARD" | "OTHER";
 export type InvoiceStatus = "DRAFT" | "ISSUED" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "CANCELLED";
 export type PaymentStatus = "PENDING" | "CONFIRMED" | "FAILED" | "REVERSED";
 
-const PAYMENT_METHODS: PaymentMethod[] = ["MPESA", "BANK_TRANSFER", "CASH", "CHEQUE", "OTHER"];
+const PAYMENT_METHODS: PaymentMethod[] = ["MPESA", "BANK_TRANSFER", "CASH", "CHEQUE", "CARD", "OTHER"];
 const MPESA_CODE_PATTERN = /^[A-Z0-9]{8,15}$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DATETIME_PATTERN = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
@@ -141,7 +141,7 @@ export function validateGenerateInvoiceInput(
   const dueDate = validateDueDate(raw.dueDate, "dueDate", errors);
 
   // Schema field is Invoice.notes; `note` is accepted as the API alias.
-  const noteSource = raw.notes ?? raw.note;
+  const noteSource = raw.note;
   let notes: string | undefined;
   if (noteSource !== undefined && noteSource !== "") {
     const value = noteSource.trim();
@@ -174,6 +174,8 @@ export interface RecordPaymentInput {
   method: PaymentMethod;
   /** Required exactly when method is MPESA (M-Pesa receipt code, e.g. "SBK4QR7XYZ1"). */
   mpesaCode?: string;
+  /** STK-initiated flows: the receipt code arrives later via the Safaricom callback. */
+  stkInitiated?: boolean;
   paidAt?: string; // ISO date-time
   reference?: string; // internal reference; auto-generated PAY/<year>/<seq> when omitted
   payerName?: string; // defaults to the learner's full name in the service
@@ -223,7 +225,9 @@ export function validateRecordPaymentInput(
     } else {
       errors.push({ field: "mpesaCode", message: "An M-Pesa code is only valid for MPESA payments" });
     }
-  } else if (method === "MPESA") {
+  } else if (method === "MPESA" && raw.stkInitiated !== true) {
+    // Manual MPESA entry needs the receipt now; STK-initiated payments get it
+    // from the Safaricom callback (see billing/mpesa-flow.ts).
     errors.push({ field: "mpesaCode", message: "Enter the M-Pesa receipt code for MPESA payments" });
   }
 

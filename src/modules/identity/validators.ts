@@ -338,3 +338,12 @@ export function validateAuditFilter(
   if (errors.length > 0) return { ok: false, errors };
   return { ok: true, value: { entityType, actorUserId, ...pagination } };
 }
+
+export type PasswordValidation = { ok: false; errors: { field: string; message: string }[] } | { ok: true; value: string };
+
+export function validatePasswordInput(password: string): PasswordValidation {
+  if (typeof password !== "string" || password.length < 8 || password.length > 128) {
+    return { ok: false, errors: [{ field: "password", message: "Password must be between 8 and 128 characters" }] };
+  }
+  return { ok: true, value: password };
+}

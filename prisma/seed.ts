@@ -6,14 +6,22 @@
  *      (Document 04 Sections 2.3-2.4).
  *   2. A platform administrator from env variables.
  *   3. Optional demo school (SEED_DEMO=1): one tenant with school, campus,
- *      academic year/term and CBE education levels, plus an owner user.
+ *      academic year/term and CBE education levels, an owner user, and a
+ *      teach-ready cohort (class group, learners, guardian, enrolments, a
+ *      term fee structure with assignments, issued invoices and grading
+ *      bands) so the finance and parent-portal flows have data on first run.
  *
  * All steps are idempotent upserts - safe to re-run on every migration.
  *
+ * Password hashing uses the identity module's scrypt format
+ * (scrypt:<saltHex>:<hashHex>) - the SAME code path verifyPassword checks at
+ * sign-in. (An earlier draft hashed with bcryptjs here while the runtime
+ * verified scrypt, which made every seeded login fail; that defect is closed.)
+ *
  * Setup (in the app repository):
- *   npm i -D tsx bcryptjs @types/bcryptjs
+ *   npm i -D tsx
  *   package.json:  "prisma": { "seed": "tsx prisma/seed.ts" }
- *   npx prisma migrate dev && npx prisma db seed
+ *   npx prisma migrate deploy && npx prisma db seed
  *
  * Environment:
  *   PLATFORM_ADMIN_EMAIL      email of the platform admin (required)
@@ -24,7 +32,7 @@
  *   DEMO_OWNER_PASSWORD       demo owner password (default changed on first login)
  */
 import { PrismaClient, TenantStatus, AcademicYearStatus, AcademicTermStatus } from "@prisma/client";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "../src/modules/identity/service.ts";
 import catalog from "./rbac-catalog.json";
 
 const prisma = new PrismaClient();
@@ -108,7 +116,7 @@ async function seedPlatformAdmin(): Promise<void> {
     console.log("seed: PLATFORM_ADMIN_EMAIL/PLATFORM_ADMIN_PASSWORD not set - skipping platform admin");
     return;
   }
-  const passwordHash = await bcrypt.hash(password, 12);
+  const passwordHash = hashPassword(password);
   const user = await prisma.user.upsert({
     where: { email },
     create: { email, fullName: "Platform Administrator", isPlatformAdmin: true, status: "ACTIVE", emailVerifiedAt: new Date() },
@@ -181,7 +189,7 @@ async function seedDemoSchool(): Promise<void> {
     update: {},
   });
 
-  await prisma.academicTerm.upsert({
+  const term1 = await prisma.academicTerm.upsert({
     where: { tenantId_academicYearId_code: { tenantId: tenant.id, academicYearId: academicYear.id, code: `${year}-T1` } },
     create: {
       tenantId: tenant.id, schoolId: school.id, academicYearId: academicYear.id,
@@ -226,15 +234,15 @@ async function seedDemoSchool(): Promise<void> {
   const ownerRole = await prisma.role.findUnique({ where: { code: "SCHOOL_OWNER" } });
   if (!ownerRole) throw new Error("SCHOOL_OWNER role missing - run seedRbacCatalog first");
 
-  const ownerHash = await bcrypt.hash(ownerPassword, 12);
   const owner = await prisma.user.upsert({
     where: { email: ownerEmail },
-    create: { email: ownerEmail, fullName: "Demo School Owner", status: "ACTIVE", emailVerifiedAt: new Date() },
-    update: {},
-  });
-  await prisma.userCredential.upsert({
-    where: { userId: owner.id },
-    create: { userId: owner.id, passwordHash: ownerHash },
+    create: {
+      email: ownerEmail,
+      fullName: "Demo School Owner",
+      status: "ACTIVE",
+      emailVerifiedAt: new Date(),
+      credential: { create: { passwordHash: hashPassword(ownerPassword) } },
+    },
     update: {},
   });
   const membership = await prisma.schoolMembership.upsert({
@@ -257,7 +265,191 @@ async function seedDemoSchool(): Promise<void> {
     update: {},
   });
 
+  if (process.env.SEED_DEMO_COHORT !== "0") {
+    await seedDemoCohort({ tenantId: tenant.id, schoolId: school.id, academicYearId: academicYear.id, termId: term1.id, year });
+  }
+
   console.log(`seed: demo ready - tenant=${slug} school=${school.id} campus=${campus.code} owner=${ownerEmail}`);
+}
+
+/** Class group + learners + guardian + enrolments + fees + invoices + grading bands. */
+async function seedDemoCohort(ids: { tenantId: string; schoolId: string; academicYearId: string; termId: string; year: number }): Promise<void> {
+  const g4 = await prisma.educationLevel.findUnique({
+    where: { tenantId_schoolId_code: { tenantId: ids.tenantId, schoolId: ids.schoolId, code: "G4" } },
+  });
+  if (!g4) throw new Error("G4 education level missing - cannot seed the demo cohort");
+
+  let classGroup = await prisma.classGroup.findFirst({
+    where: { tenantId: ids.tenantId, schoolId: ids.schoolId, academicYearId: ids.academicYearId, name: "Grade 4 - Blue" },
+  });
+  if (!classGroup) {
+    classGroup = await prisma.classGroup.create({
+      data: {
+        tenantId: ids.tenantId, schoolId: ids.schoolId,
+        academicYearId: ids.academicYearId, educationLevelId: g4.id,
+        name: "Grade 4 - Blue",
+      },
+    });
+  }
+
+  const learnersData = [
+    { admissionNumber: "ADM/2026/0001", firstName: "Ada", lastName: "Ochieng", gender: "F", dob: new Date("2017-03-12") },
+    { admissionNumber: "ADM/2026/0002", firstName: "Brian", lastName: "Wekesa", gender: "M", dob: new Date("2017-07-25") },
+    { admissionNumber: "ADM/2026/0003", firstName: "Cynthia", lastName: "Njoroge", gender: "F", dob: new Date("2017-11-02") },
+  ] as const;
+  const learnerIds: string[] = [];
+  for (const l of learnersData) {
+    const learner = await prisma.learner.upsert({
+      where: { tenantId_admissionNumber: { tenantId: ids.tenantId, admissionNumber: l.admissionNumber } },
+      create: {
+        tenantId: ids.tenantId, schoolId: ids.schoolId,
+        admissionNumber: l.admissionNumber, firstName: l.firstName, lastName: l.lastName,
+        gender: l.gender === "F" ? "FEMALE" : "MALE",
+        dateOfBirth: l.dob, status: "ACTIVE", admissionDate: new Date(`${ids.year}-01-06`),
+      },
+      update: {},
+    });
+    learnerIds.push(learner.id);
+    const enrolment = await prisma.learnerEnrolment.findFirst({
+      where: { tenantId: ids.tenantId, learnerId: learner.id, academicYearId: ids.academicYearId },
+    });
+    if (!enrolment) {
+      await prisma.learnerEnrolment.create({
+        data: {
+          tenantId: ids.tenantId, schoolId: ids.schoolId, learnerId: learner.id,
+          classGroupId: classGroup.id, academicYearId: ids.academicYearId,
+          status: "ACTIVE", enrolmentDate: new Date(`${ids.year}-01-06`),
+        },
+      });
+    }
+  }
+
+  // Demo guardian with a working account (parent portal sign-in).
+  const guardianEmail = process.env.DEMO_GUARDIAN_EMAIL ?? "guardian@demo.schoolman.sys";
+  const guardianPassword = process.env.DEMO_GUARDIAN_PASSWORD ?? "ChangeMe-2026!";
+  const guardianUser = await prisma.user.upsert({
+    where: { email: guardianEmail },
+    create: {
+      email: guardianEmail,
+      fullName: "Grace Ochieng",
+      status: "ACTIVE",
+      emailVerifiedAt: new Date(),
+      credential: { create: { passwordHash: hashPassword(guardianPassword) } },
+    },
+    update: {},
+  });
+  let guardian = await prisma.guardian.findFirst({
+    where: { tenantId: ids.tenantId, phoneNumber: "254700111222" },
+  });
+  if (!guardian) {
+    guardian = await prisma.guardian.create({
+      data: {
+        tenantId: ids.tenantId, schoolId: ids.schoolId,
+        userId: guardianUser.id,
+        firstName: "Grace", lastName: "Ochieng",
+        phoneNumber: "254700111222", email: guardianEmail,
+      },
+    });
+  } else {
+    await prisma.guardian.update({ where: { id: guardian.id }, data: { userId: guardianUser.id } });
+  }
+  for (const learnerId of learnerIds.slice(0, 2)) {
+    const link = await prisma.guardianLink.findFirst({
+      where: { tenantId: ids.tenantId, learnerId, guardianId: guardian.id },
+    });
+    if (!link) {
+      await prisma.guardianLink.create({
+        data: {
+          tenantId: ids.tenantId, learnerId, guardianId: guardian.id,
+          relationship: "MOTHER", isPrimaryContact: true, isEmergencyContact: true,
+          isAuthorisedPickup: true, receivesFinancialComms: true, receivesAcademicComms: true,
+          accessLevel: "FULL", status: "ACTIVE",
+        },
+      });
+    }
+  }
+
+  // Term fee structure + assignments + issued invoices (finance demo data).
+  const category = await prisma.feeCategory.upsert({
+    where: { tenantId_schoolId_code: { tenantId: ids.tenantId, schoolId: ids.schoolId, code: "TUITION" } },
+    create: { tenantId: ids.tenantId, schoolId: ids.schoolId, code: "TUITION", name: "Tuition" },
+    update: {},
+  });
+  const structure = await prisma.feeStructure.upsert({
+    where: { tenantId_schoolId_termId_classGroupId_name: { tenantId: ids.tenantId, schoolId: ids.schoolId, termId: ids.termId, classGroupId: classGroup.id, name: "Term 1 Tuition (Grade 4)" } },
+    create: {
+      tenantId: ids.tenantId, schoolId: ids.schoolId,
+      name: "Term 1 Tuition (Grade 4)",
+      academicYearId: ids.academicYearId, termId: ids.termId,
+      educationLevelId: g4.id, classGroupId: classGroup.id,
+      totalAmount: 12000, isActive: true,
+    },
+    update: {},
+  });
+  const item = await prisma.feeStructureItem.upsert({
+    where: { id: (await prisma.feeStructureItem.findFirst({ where: { tenantId: ids.tenantId, feeStructureId: structure.id, name: "Tuition" } }))?.id ?? "new" },
+    create: {
+      tenantId: ids.tenantId, feeStructureId: structure.id, feeCategoryId: category.id,
+      name: "Tuition", amount: 12000, sortOrder: 1, isMandatory: true,
+    },
+    update: { amount: 12000 },
+  });
+
+  for (let i = 0; i < learnerIds.length; i++) {
+    const learnerId = learnerIds[i]!;
+    const activeKey = `${ids.tenantId}:${learnerId}:${structure.id}`;
+    await prisma.learnerFeeAssignment.upsert({
+      where: { activeKey },
+      create: {
+        tenantId: ids.tenantId, schoolId: ids.schoolId,
+        learnerId, feeStructureId: structure.id, termId: ids.termId,
+        status: "ACTIVE", activeKey, assignedAt: new Date(),
+      },
+      update: {},
+    });
+    const invoiceNumber = `INV/${ids.year}/${String(i + 1).padStart(4, "0")}`;
+    await prisma.invoice.upsert({
+      where: { tenantId_invoiceNumber: { tenantId: ids.tenantId, invoiceNumber } },
+      create: {
+        tenantId: ids.tenantId, schoolId: ids.schoolId,
+        invoiceNumber, learnerId, termId: ids.termId,
+        issueDate: new Date(), dueDate: new Date(Date.now() + 30 * 24 * 3600 * 1000),
+        totalAmount: 12000, amountPaid: 0, status: "ISSUED",
+        items: {
+          create: {
+            tenantId: ids.tenantId, feeStructureItemId: item.id,
+            description: "Tuition", quantity: 1, unitAmount: 12000, lineTotal: 12000,
+          },
+        },
+      },
+      update: {},
+    });
+  }
+
+  // CBE-style grading bands for the report cards screen.
+  const bands = [
+    { code: "EXCEEDING", label: "Exceeding Expectation", min: 80, max: 100, sortOrder: 1 },
+    { code: "MEETING", label: "Meeting Expectation", min: 65, max: 79.99, sortOrder: 2 },
+    { code: "APPROACHING", label: "Approaching Expectation", min: 50, max: 64.99, sortOrder: 3 },
+    { code: "BELOW", label: "Below Expectation", min: 25, max: 49.99, sortOrder: 4 },
+    { code: "BEGINNING", label: "Beginning", min: 0, max: 24.99, sortOrder: 5 },
+  ] as const;
+  for (const b of bands) {
+    const existing = await prisma.gradingBand.findFirst({
+      where: { tenantId: ids.tenantId, code: b.code },
+    });
+    if (!existing) {
+      await prisma.gradingBand.create({
+        data: {
+          tenantId: ids.tenantId, schoolId: ids.schoolId,
+          code: b.code, label: b.label,
+          minScore: b.min, maxScore: b.max, sortOrder: b.sortOrder,
+        },
+      });
+    }
+  }
+
+  console.log(`seed: demo cohort - class=${classGroup.name} learners=${learnerIds.length} guardian=${guardianEmail} invoices=${learnerIds.length}`);
 }
 
 async function main(): Promise<void> {

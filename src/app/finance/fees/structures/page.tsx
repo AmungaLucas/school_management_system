@@ -35,7 +35,7 @@ export default async function FeeStructuresPage({ searchParams }: { searchParams
     if (s) {
       const items: ItemRowInfo[] = (await adapter.listItemsForStructure(ctx.tenantId, s.id)).map((i) => ({
         id: i.id, name: i.name, amount: Nnum(i.amount), feeCategoryId: i.feeCategoryId ?? null,
-        isMandatory: Boolean(i.isMandatory), sortOrder: i.sortOrder ?? null,
+        isMandatory: Boolean(i.isMandatory), sortOrder: (i as unknown as { sortOrder?: number | null }).sortOrder ?? null,
       }));
       selected = { id: s.id, name: s.name, totalAmount: Nnum(s.totalAmount), items, categories };
     }

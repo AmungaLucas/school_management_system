@@ -245,7 +245,7 @@ function sha256Hex(value: string): string {
  * scrypt password hash: 16-byte random salt, node defaults (N=16384, r=8,
  * p=1), 64-byte derived key, stored as `scrypt:<saltHex>:<hashHex>`.
  */
-function hashPassword(password: string): string {
+export function hashPassword(password: string): string {
   const salt = randomBytes(16);
   const derived = scryptSync(password, salt, 64);
   return `scrypt:${salt.toString("hex")}:${derived.toString("hex")}`;

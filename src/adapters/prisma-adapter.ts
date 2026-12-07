@@ -86,6 +86,7 @@
  *     globally unique, so the query stays safe; noting the asymmetry).
  */
 import type { PrismaClient } from "@prisma/client";
+import { buildAdapterExtensions, type AdapterExtensions } from "./adapter-extensions.ts";
 
 import type { MembershipReader } from "../lib/tenancy/tenant-context.ts";
 
@@ -505,7 +506,8 @@ const SUBSCRIPTION_SELECT = {
 
 /** The structural record the adapter object must satisfy. */
 export type SchoolManSysPrismaAdapter = MembershipReader & LearnersDb & AttendanceDb & AssessmentDb &
-  SchoolStructureDb & FeesDb & BillingDb & AdmissionsDbPort & IdentityDb & PlatformReader & PlatformDb;
+  SchoolStructureDb & FeesDb & BillingDb & AdmissionsDbPort & IdentityDb & PlatformReader & PlatformDb &
+  AdapterExtensions;
 
 /**
  * buildPrismaAdapter - the single Db implementation for every module port.
@@ -658,7 +660,7 @@ export function buildPrismaAdapter(prisma: PrismaClient): SchoolManSysPrismaAdap
     createGuardianLink: async (data: { tenantId: string; schoolId: string; learnerId: string; guardianId: string; relationship: string; isPrimaryContact: boolean; accessLevel: string }): Promise<void> => {
       await prisma.guardianLink.create({
         data: {
-          tenantId: data.tenantId, schoolId: data.schoolId, learnerId: data.learnerId, guardianId: data.guardianId,
+          tenantId: data.tenantId, learnerId: data.learnerId, guardianId: data.guardianId,
           relationship: data.relationship as GuardianRelationship,
           isPrimaryContact: data.isPrimaryContact,
           accessLevel: data.accessLevel as GuardianAccessLevelValue,
@@ -752,6 +754,7 @@ export function buildPrismaAdapter(prisma: PrismaClient): SchoolManSysPrismaAdap
         prisma.attendanceRecord.groupBy({
           by: ["status"],
           where: { tenantId: where.tenantId, session: { is: sessionFilter } },
+          orderBy: [{ status: "asc" }],
           _count: { _all: true },
         }),
       ]);
@@ -1418,7 +1421,7 @@ export function buildPrismaAdapter(prisma: PrismaClient): SchoolManSysPrismaAdap
       const audit = await prisma.auditLog.findFirst({
         where: {
           tenantId, entityType: "AdmissionApplication", action: APPLICATION_CREATED_ACTION,
-          afterData: { path: ["enquiryId"], equals: enquiryId },
+          afterData: { path: "enquiryId", equals: enquiryId },
         },
         orderBy: { createdAt: "desc" },
       });
@@ -1578,7 +1581,7 @@ export function buildPrismaAdapter(prisma: PrismaClient): SchoolManSysPrismaAdap
 
     listInvitations: async (tenantId: string, status?: string): Promise<IdentityInvitationRow[]> => {
       const rows = await prisma.invitation.findMany({
-        where: { tenantId, ...(status ? { status: status as InvitationStatusValue } : {}) },
+        where: { tenantId, ...(status ? { status: status as never } : {}) },
         select: INVITATION_SELECT,
         orderBy: { createdAt: "desc" },
       });
@@ -1761,7 +1764,7 @@ export function buildPrismaAdapter(prisma: PrismaClient): SchoolManSysPrismaAdap
     getTenantOverview: async (tenantId: string): Promise<TenantOverview | null> => {
       const tenant = await prisma.tenant.findUnique({
         where: { id: tenantId },
-        include: { domains: true, schools: true, subscription: true, memberships: { select: { id: true } } },
+        include: { domains: true, schools: true, subscriptions: true, memberships: { select: { id: true } } },
       });
       if (!tenant) return null;
       const learnerCount = await prisma.learner.count({ where: { tenantId } });
@@ -1769,7 +1772,7 @@ export function buildPrismaAdapter(prisma: PrismaClient): SchoolManSysPrismaAdap
         tenant: tenant as unknown as TenantRow,
         domains: tenant.domains as unknown as TenantDomainRow[],
         schools: tenant.schools as unknown as SchoolRow[],
-        subscription: (tenant.subscription ?? null) as unknown as SubscriptionRow | null,
+        subscription: (tenant.subscriptions[0] ?? null) as unknown as SubscriptionRow | null,
         membershipCount: tenant.memberships.length,
         learnerCount,
       };
@@ -1802,7 +1805,12 @@ export function buildPrismaAdapter(prisma: PrismaClient): SchoolManSysPrismaAdap
     },
   };
 
-  return adapter as unknown as SchoolManSysPrismaAdapter;
+  // New-module ports (billing M-Pesa/Paystack flows, password reset, CSV
+  // import, notifications, report cards, parent portal, exports) live in
+  // adapter-extensions.ts; spread them in so the singleton keeps satisfying
+  // every port interface.
+  const extensions = buildAdapterExtensions(prisma);
+  return { ...adapter, ...extensions } as unknown as SchoolManSysPrismaAdapter;
 }
 
 /**
@@ -1863,4 +1871,14 @@ export const ADAPTER_METHODS = [
   "getTenantOverview", "findTenantById", "updateTenantStatus", "writePlatformAudit",
   // Shared
   "writeAudit",
+  // New-module extensions (adapter-extensions.ts)
+  "findPaymentByCheckoutRequestId", "updatePaymentMpesaIds", "findPaymentByBankReference", "updatePaymentBankReference",
+  "findUserById", "createPasswordResetToken", "findPasswordResetTokenByHash", "markPasswordResetTokenUsed",
+  "findUserCredentialByUserId", "updateCredentialPassword",
+  "findGuardianByPhone",
+  "createNotification", "listNotifications", "listActiveGuardiansForLearner",
+  "listRecordsForLearnerTerm", "listGradingBands", "replaceGradingBands",
+  "findGuardiansByUserId", "findGuardianLink", "listLearnersForGuardian", "listInvoicesForLearner",
+  "listPaymentsForLearner", "listAttendanceForLearner", "listTermsForSchoolYear", "listGradingBandsForLearner",
+  "listEnrolmentsForClass", "listEnrolmentsForSchool", "findSchoolById",
 ] as const;

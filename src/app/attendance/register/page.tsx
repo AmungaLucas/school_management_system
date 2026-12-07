@@ -57,7 +57,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
 
   let report: ClassReport | undefined;
   try {
-    const agg = await classAttendanceReport(ctx, adapter, { classGroupId: classId, dateFrom: new Date(date), dateTo: new Date(date) });
+    const agg = await classAttendanceReport(ctx, adapter, { classGroupId: classId, dateFrom: date, dateTo: date });
     const m = agg.marks as Record<string, number>;
     report = {
       present: m.present ?? 0, absent: m.absent ?? 0, late: m.late ?? 0, excused: m.excused ?? 0,

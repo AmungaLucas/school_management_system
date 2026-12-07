@@ -190,26 +190,27 @@ function validateShortName(
 
 /** Integer strictly inside [min, max]; undefined (with an error) otherwise. */
 function validateInt(
-  raw: number | undefined,
+  raw: number | string | undefined,
   field: string,
   min: number,
   max: number,
   errors: FieldError[],
   required: boolean,
 ): number | undefined {
-  if (raw === undefined || raw === null || raw === "") {
+  const value = typeof raw === "string" ? Number(raw) : raw;
+  if (raw === undefined || raw === null || raw === "" || value === undefined || Number.isNaN(value)) {
     if (required) errors.push({ field, message: "This field is required" });
     return undefined;
   }
-  if (typeof raw !== "number" || !Number.isInteger(raw)) {
+  if (!Number.isInteger(value)) {
     errors.push({ field, message: "Enter a whole number" });
     return undefined;
   }
-  if (raw < min || raw > max) {
+  if (value < min || value > max) {
     errors.push({ field, message: `Must be between ${min} and ${max}` });
     return undefined;
   }
-  return raw;
+  return value;
 }
 
 /** Cross-field rule shared by year and term: endDate strictly after startDate. */

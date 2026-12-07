@@ -31,7 +31,7 @@ export default async function AdmissionsDeskPage({ searchParams }: { searchParam
   if (sp.applicationId) {
     const app = await adapter.findApplicationById(sp.applicationId);
     if (app) {
-      const decisions = (await listApplicationDecisions(ctx, adapter, sp.applicationId)).rows as Record<string, unknown>[];
+      const decisions = (await listApplicationDecisions(ctx, adapter, sp.applicationId)) as unknown as Record<string, unknown>[];
       const decisionRows: DecisionRowInfo[] = decisions.map((d) => ({
         decision: S(d.decision), notes: Ns(d.notes),
         decidedAt: d.decidedAt instanceof Date ? d.decidedAt.toISOString() : S(d.decidedAt),

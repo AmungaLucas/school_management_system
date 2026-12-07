@@ -17,12 +17,12 @@ export default async function PlatformTenantsPage({ searchParams }: { searchPara
   const sp = await searchParams;
 
   const result = await listTenants(ctx, adapter, {
-    status: sp.status,
+    status: sp.status as never,
     search: sp.search,
     page: 1,
     pageSize: 50,
   });
-  const tenants: TenantRowInfo[] = (result.rows as Record<string, unknown>[]).map((r) => ({
+  const tenants: TenantRowInfo[] = (result.rows as unknown as Record<string, unknown>[]).map((r) => ({
     id: S(r.id), name: S(r.name), slug: S(r.slug), status: S(r.status),
     plan: S(r.plan) || "—",
   }));

@@ -7,7 +7,7 @@ import { Badge, Button, Field, Page, Perm, Section, Table, formatDate } from "..
 import type { Perms } from "../../ui/kit.tsx";
 
 export interface MembershipRowInfo {
-  id: string; userName: string; userEmail: string; roles: string[]; status: string; isSelf: boolean;
+  id: string; userId: string; userName: string; userEmail: string; roles: string[]; status: string; isSelf: boolean;
 }
 export interface InvitationRowInfo { id: string; email: string; type: string; status: string; expiresAt: string }
 export interface AuditRowInfo { id: string; action: string; entityType: string; entityId?: string | null; actorUserId?: string | null; createdAt: string }
@@ -52,11 +52,21 @@ export function TeamDirectoryScreen({ memberships, invitations, auditRows, roles
                 {membershipActions(m.status, m.isSelf).map((a) => (
                   <form key={a.target} method="post" action={`/api/identity/memberships/${m.id}/status`} style={{ display: "inline" }}>
                     <input type="hidden" name="status" value={a.target} />
+                    <input type="hidden" name="__redirect" value="/team" />
                     <button className={`btn ${a.target === "REVOKED" ? "btn-danger" : "btn-ghost"}`} type="submit" disabled={a.disabled}>
                       {a.target === "ACTIVE" ? "Activate" : a.target}
                     </button>
                   </form>
                 ))}
+                {m.isSelf ? null : (
+                  <form method="post" action="/api/identity/password-reset" style={{ display: "inline" }}>
+                    <input type="hidden" name="userId" value={m.userId} />
+                    <input type="hidden" name="__redirect" value="/team" />
+                    <button className="btn btn-ghost" type="submit" title="Issue a one-hour password reset link">
+                      Reset password
+                    </button>
+                  </form>
+                )}
               </Perm>,
             ])}
           />

@@ -1,0 +1,23 @@
+{
+  "extends": [
+    "next/core-web-vitals"
+  ],
+  "rules": {
+    "no-unused-vars": [
+      "warn",
+      {
+        "argsIgnorePattern": "^_"
+      }
+    ],
+    "react-hooks/exhaustive-deps": "warn",
+    "react/jsx-key": "warn",
+    "react/no-unescaped-entities": "warn"
+  },
+  "ignorePatterns": [
+    "node_modules/",
+    ".next/",
+    ".uitests-out/",
+    "next-env.d.ts",
+    "prisma/migrations/"
+  ]
+}

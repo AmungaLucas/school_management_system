@@ -293,10 +293,10 @@ export async function generateInvoice(
       throw new ConflictError(`Invoice number ${invoiceNumber} is already in use in this school`);
     }
   } else {
-    invoiceNumber = await nextSequentialNumber(
+    invoiceNumber = (await nextSequentialNumber(
       "INV", year, db.countInvoices(ctx.tenantId),
       async (candidate) => (await db.findInvoiceByNumber(ctx.tenantId, candidate)) !== null,
-    );
+    )) ?? undefined;
     if (!invoiceNumber) {
       throw new ConflictError("Could not generate a free invoice number - supply one explicitly");
     }
@@ -449,12 +449,12 @@ export async function recordPayment(
       throw new ConflictError(`Payment reference ${reference} is already in use in this school`);
     }
   } else {
-    reference = await nextSequentialNumber(
+    reference = (await nextSequentialNumber(
       "PAY", year, db.countPayments(ctx.tenantId),
       async (candidate) => (db.findPaymentByReference
         ? (await db.findPaymentByReference(ctx.tenantId, candidate)) !== null
         : false),
-    );
+    )) ?? undefined;
     if (!reference) {
       throw new ConflictError("Could not generate a free payment reference - supply one explicitly");
     }

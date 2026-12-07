@@ -25,7 +25,7 @@ export default async function PaymentDeskPage({ searchParams }: { searchParams: 
 
   const paymentRows = (await listPayments(ctx, adapter, { page: 1, pageSize: 10 })).rows;
   const payments: PaymentRowInfo[] = [];
-  for (const r of paymentRows as Record<string, unknown>[]) {
+  for (const r of paymentRows as unknown as Record<string, unknown>[]) {
     const allocations = await adapter.listAllocationsForPayment(S(r.id));
     const allocated = allocations.reduce((sum, a) => sum + Number(a.amount), 0);
     payments.push({
@@ -45,7 +45,7 @@ export default async function PaymentDeskPage({ searchParams }: { searchParams: 
       listInvoices(ctx, adapter, { status: "ISSUED", page: 1, pageSize: 20 }),
       listInvoices(ctx, adapter, { status: "PARTIALLY_PAID", page: 1, pageSize: 20 }),
     ])
-  ).flatMap((res) => res.rows as Record<string, unknown>[]);
+  ).flatMap((res) => res.rows as unknown as Record<string, unknown>[]);
   const invoiceBalances: InvoiceBalanceInfo[] = openInvoices.map((r) => ({
     id: S(r.id),
     invoiceNumber: S(r.invoiceNumber),

@@ -31,7 +31,7 @@ export default async function InvoiceRunPage({ searchParams }: { searchParams: P
     : [];
 
   const invoiceRows = (await listInvoices(ctx, adapter, { page: 1, pageSize: 20 })).rows;
-  const invoices: InvoiceRowInfo[] = (invoiceRows as Record<string, unknown>[]).map((r) => ({
+  const invoices: InvoiceRowInfo[] = (invoiceRows as unknown as Record<string, unknown>[]).map((r) => ({
     id: S(r.id),
     invoiceNumber: S(r.invoiceNumber),
     learnerName: learners.find((l) => l.id === S(r.learnerId))?.fullName ?? S(r.learnerId),

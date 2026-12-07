@@ -5,6 +5,7 @@
  */
 import { Badge, Field, Page, Perm, Section, Table, formatDate } from "../../ui/kit.tsx";
 import type { Perms } from "../../ui/kit.tsx";
+import Link from "next/link";
 
 export interface LearnerListRow {
   id: string;
@@ -38,7 +39,7 @@ export function LearnersListScreen({ rows, total, page, pageSize, filters, class
       subtitle={`Showing ${from}–${to} of ${total}`}
       actions={
         <Perm perms={perms} perm="learners.create">
-          <a className="btn btn-primary" href="/learners/new">Register learner</a>
+          <Link className="btn btn-primary" href="/learners/new">Register learner</Link>
         </Perm>
       }
     >
