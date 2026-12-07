@@ -3,8 +3,9 @@
 Multi-tenant school management SaaS for Kenya (CBE curriculum). A **runnable
 Next.js 15 App Router app**: tenancy core, 9 feature modules, the Prisma
 adapter, 13 server-rendered screens on 8 API route groups, Auth.js
-(Credentials + scrypt) with tenant-aware middleware — **188 passing tests
-(14 suites)**. Verified here: `next build` compiles 23 routes, `next start`
+(Credentials + scrypt) with tenant-aware middleware, and an env-driven
+Safaricom Daraja (M-Pesa) driver — **202 passing tests (15 suites)**.
+Verified here: `next build` compiles 23 routes, `next start`
 boots with the boot check green (health 200, unauthenticated API 401
 envelope, Auth.js providers 200, page redirect 307).
 
@@ -46,9 +47,10 @@ package.json       next 15, next-auth beta, prisma 5.22, react 19, esbuild, tsx
 4. `npx prisma migrate dev && npx prisma db seed`
 5. `npm run dev` → http://localhost:3000 (sign in with the seeded platform
    admin or a demo-school owner)
-6. Tests (no DB): `npm test` — 14 suites, including renderToString smoke
-   tests for every screen, the with-tenant glue suite and a transform check
-   of all 29 TSX files.
+6. Tests (no DB): `npm test` — 15 suites (202 tests), including the
+   Daraja (M-Pesa) driver suite with a stubbed network, renderToString
+   smoke tests for every screen, the with-tenant glue suite and a
+   transform check of all 29 TSX files.
 7. `tests/tenancy` (DB isolation gate): `npx vitest run tests/tenancy`
    against the composed MySQL, after migrate + seed.
 8. Compiler note: services import with explicit `.ts` extensions. Next's
@@ -119,9 +121,11 @@ Run `git log --oneline` for the exact SHAs.
   score, up from 87% pre-scaffold; 100% of this package's scoped
   deliverable — service layer, adapter, 13 screens, suites, docs, and a
   runnable Next.js app). The remaining 8%: the MySQL-run tenancy attack
-  suite (needs `docker compose up` + migrate), the live M-Pesa Daraja
-  sandbox cycle with real credentials, the lint pipeline + Docker image +
-  full CI MySQL job, and Phase 10 hardening (continuous by design).
+  suite (needs `docker compose up` + migrate), the M-Pesa callback leg on
+  a deployed public HTTPS URL (the Daraja driver itself is live-verified:
+  OAuth, STK push and STK query all succeeded on the sandbox on
+  2026-12-07), the lint pipeline + Docker image + full CI MySQL job, and
+  Phase 10 hardening (continuous by design).
   Breakdown table: BUILD_REPORT.md "Completion status vs the MVP plan".
 - Schema gaps 1–4 are CLOSED by `prisma/migrations/20261207120000_gap_closures`
   (admissions columns + `CONVERTED`, `FeeStructure` unique, active-only

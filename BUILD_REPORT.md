@@ -22,11 +22,11 @@ was modified.
 | lead | integration | cross-module scenario test (5 modules, real services, one store) | 1 scenario |
 | — | prior sessions | tenancy core, learners module, schema, seed, RBAC catalog | 12 + 8 + 15 (rbac/tenancy suites) |
 
-**Final tally: 14 suites, 188 tests, 0 failures** (tenancy-guard 8,
+**Final tally: 15 suites, 202 tests, 0 failures** (tenancy-guard 8,
 with-tenant glue 18, learners 12, attendance 14, assessment 14,
 school-structure 16, fees 17, billing 18, admissions 16, identity 18,
-platform 16, integration-scenario 1, ui-kit 7, ui-screens 13) plus a
-transform check of all 28 TSX files.
+platform 16, integration-scenario 1, ui-kit 7, ui-screens 13, daraja 14)
+plus a transform check of all 29 TSX files.
 ui-screens renders every CONTRACT.md screen with renderToString and asserts
 the permission rule: actions outside the context's permission set are absent
 from the DOM.
@@ -132,7 +132,7 @@ non-negotiables (Chapter 7):
 | P3 School structure | 10% | 100% | built, 16 tests, school/setup screen |
 | P4 People and admissions | 15% | 100% | built, 28 tests, learners ×3 + admissions/desk screens |
 | P5 Core academic operations | 15% | 95% | built, 28 tests + timetable conflict detection, register + marks screens |
-| P6 Finance | 15% | 80% | built, 35 tests, 4 finance screens; live Daraja STK driver + sandbox cycle need credentials and a running stack |
+| P6 Finance | 15% | 85% | built, 49 tests incl. a 14-test Daraja driver suite, 4 finance screens; Daraja driver LIVE-VERIFIED on the sandbox 2026-12-07 (OAuth + STK push + STK query); callback + receipt leg needs a public HTTPS callback URL |
 | Ch.7 security non-negotiables | 10% | 85% | composite-FK schema + guard tested; URL/job-level attack suite needs MySQL |
 
 **Weighted MVP completion: ~92%** (up from 87% pre-scaffold). Exit criteria
@@ -142,9 +142,10 @@ cross-tenant access "under any URL, query or job", whose mechanical proof
 package-scoped deliverable — service layer + adapter + 13 screens + suites
 + docs + a runnable Next.js app — is 100% complete. The path from 92% to
 100% is: `docker compose up` + `prisma migrate dev` + seed against real
-MySQL (runs the tenancy attack suite), the live M-Pesa Daraja sandbox
-cycle with real credentials, and Phase 10 hardening (backups, monitoring,
-security review — continuous by design).
+MySQL (runs the tenancy attack suite), the M-Pesa callback leg on a
+deployed public HTTPS URL (the driver is live-verified; see below), and
+Phase 10 hardening (backups, monitoring, security review — continuous by
+design).
 
 Re-verified 2026-12-07: `prisma validate` passes with the real Prisma CLI
 (5.22, MySQL provider) on the schema including the gap-closure edits;
