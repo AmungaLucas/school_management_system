@@ -6,11 +6,14 @@
 #   docker compose --profile app up -d
 
 FROM node:22-alpine AS deps
+# openssl: Prisma's engine detection on Alpine needs the openssl binary.
+RUN apk add --no-cache openssl
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci --omit=dev || npm install --omit=dev
 
 FROM node:22-alpine AS builder
+RUN apk add --no-cache openssl
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci || npm install
@@ -20,6 +23,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npx prisma generate && npx next build
 
 FROM node:22-alpine AS runner
+RUN apk add --no-cache openssl
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
