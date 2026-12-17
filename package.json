@@ -10,8 +10,7 @@
     "start": "next start",
     "migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
-    "lint": "eslint .",
-    "postinstall": "prisma generate"
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
