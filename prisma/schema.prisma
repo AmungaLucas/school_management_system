@@ -212,6 +212,7 @@ enum PaymentMethod {
   BANK_TRANSFER
   CASH
   CHEQUE
+  CARD
   OTHER
 }
 
@@ -273,6 +274,9 @@ model Tenant {
   invitations   Invitation[]
   auditLogs     AuditLog[]
   subscriptions Subscription[]
+  passwordResetTokens PasswordResetToken[]
+  gradingBands  GradingBand[]
+  notificationLedger NotificationLedger[]
 
   @@map("tenants")
 }
@@ -325,6 +329,7 @@ model School {
   attendanceSessions    AttendanceSession[]
   learners              Learner[]
   guardians             Guardian[]
+  gradingBands          GradingBand[]
   staff                 Staff[]
   staffAssignments      StaffAssignment[]
   admissionEnquiries    AdmissionEnquiry[]
@@ -841,6 +846,7 @@ model Guardian {
   phoneNumber String
   email       String?
   occupation  String?
+  smsOptOut   Boolean    @default(false) // parent communication opt-out (notifications module)
   status      UserStatus @default(ACTIVE)
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
@@ -1355,4 +1361,79 @@ model Subscription {
 
   @@unique([tenantId])
   @@map("subscriptions")
+}
+
+/// Self-recovery tokens for password reset (audit Ch.5 §5.1): hashed like
+/// invitation tokens, single-use, short-lived; never stores the raw token.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tenantId  String
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+/// Configurable grading scale used by term report cards (CBE performance
+/// levels). School-owned so each school can match its own reporting language.
+model GradingBand {
+  id        String  @id @default(cuid())
+  tenantId  String
+  schoolId  String
+  code      String
+  label     String
+  minScore  Decimal @db.Decimal(5, 2)
+  maxScore  Decimal @db.Decimal(5, 2)
+  sortOrder Int     @default(0)
+
+  school School @relation(fields: [schoolId, tenantId], references: [id, tenantId])
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, code])
+  @@index([tenantId, schoolId])
+  @@map("grading_bands")
+}
+
+/// Ledger of every outbound parent notification (audit Ch.5 §5.2): the
+/// template, rendered body, recipient and provider status, for compliance
+/// and re-sending. SMS first; the channel column leaves room for WhatsApp.
+enum NotificationChannel {
+  SMS
+  WHATSAPP
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+model NotificationLedger {
+  id             String              @id @default(cuid())
+  tenantId       String
+  schoolId       String
+  channel        NotificationChannel @default(SMS)
+  template       String
+  recipientPhone String
+  recipientName  String?
+  learnerId      String?
+  guardianId     String?
+  body           String
+  status         NotificationStatus  @default(QUEUED)
+  providerId     String?
+  error          String?
+  sentAt         DateTime?
+  createdAt      DateTime            @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, learnerId])
+  @@map("notification_ledger")
 }
