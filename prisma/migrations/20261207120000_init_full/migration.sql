@@ -333,7 +333,7 @@ CREATE TABLE `timetable_slots` (
 
     INDEX `timetable_slots_tenantId_schoolId_idx`(`tenantId`, `schoolId`),
     INDEX `timetable_slots_staffId_idx`(`staffId`),
-    UNIQUE INDEX `timetable_slots_tenantId_termId_classGroupId_dayOfWeek_start_key`(`tenantId`, `termId`, `classGroupId`, `dayOfWeek`, `startTime`),
+    UNIQUE INDEX `timetable_slots_tenantId_termId_classGroupId_dayOfWeek_start_key`(`tenantId`(100), `termId`(100), `classGroupId`(100), `dayOfWeek`, `startTime`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -668,7 +668,7 @@ CREATE TABLE `fee_structures` (
 
     INDEX `fee_structures_tenantId_schoolId_idx`(`tenantId`, `schoolId`),
     INDEX `fee_structures_academicYearId_termId_idx`(`academicYearId`, `termId`),
-    UNIQUE INDEX `fee_structures_tenantId_schoolId_termId_classGroupId_name_key`(`tenantId`, `schoolId`, `termId`, `classGroupId`, `name`),
+    UNIQUE INDEX `fee_structures_tenantId_schoolId_termId_classGroupId_name_key`(`tenantId`(100), `schoolId`(100), `termId`(100), `classGroupId`(100), `name`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
