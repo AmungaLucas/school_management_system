@@ -28,7 +28,17 @@ export function SignInForm({ error }: { error?: boolean }) {
           window.location.assign("/signin?error=1");
           return;
         }
-        window.location.assign("/dashboard");
+        // Role-aware landing: platform admins -> tenant console, guardians ->
+        // parent portal, staff -> module map. (There is no /dashboard route.)
+        try {
+          const s = await fetch("/api/auth/session", { cache: "no-store" }).then((r) => r.json());
+          const u = (s?.user ?? {}) as { isPlatformAdmin?: boolean; isParent?: boolean };
+          if (u.isPlatformAdmin) window.location.assign("/platform/tenants");
+          else if (u.isParent) window.location.assign("/parent");
+          else window.location.assign("/");
+        } catch {
+          window.location.assign("/");
+        }
       }}
     >
       <h1>Sign in to SchoolManSys</h1>

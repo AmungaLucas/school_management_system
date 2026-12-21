@@ -33,8 +33,31 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
         if (!credential || !verifyPassword(password, credential.passwordHash)) return null;
 
-        return { id: user.id, email: user.email, name: user.fullName };
+        // Role hints for post-sign-in routing: platform admins go to the
+        // tenant console, activated guardians to the parent portal, staff to
+        // the module map. Memberships themselves stay per-request.
+        const isParent = (await prisma.guardian.count({ where: { userId: user.id } })) > 0;
+        return {
+          id: user.id, email: user.email, name: user.fullName,
+          isPlatformAdmin: user.isPlatformAdmin, isParent,
+        };
       },
     }),
   ],
+  callbacks: {
+    jwt({ token, user }) {
+      if (user) {
+        token.isPlatformAdmin = Boolean((user as { isPlatformAdmin?: boolean }).isPlatformAdmin);
+        token.isParent = Boolean((user as { isParent?: boolean }).isParent);
+      }
+      return token;
+    },
+    session({ session, token }) {
+      if (session.user) {
+        (session.user as { isPlatformAdmin?: boolean }).isPlatformAdmin = Boolean(token.isPlatformAdmin);
+        (session.user as { isParent?: boolean }).isParent = Boolean(token.isParent);
+      }
+      return session;
+    },
+  },
 });
