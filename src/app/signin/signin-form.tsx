@@ -19,7 +19,16 @@ export function SignInForm({ error }: { error?: boolean }) {
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
-        await signIn("credentials", { email, password, redirect: true });
+        // redirect:false - with redirect:true Auth.js v5 bounces back to the
+        // CURRENT page (/signin) after a successful login, leaving the user
+        // on an authenticated-but-empty sign-in screen. Handle the result
+        // explicitly instead.
+        const res = await signIn("credentials", { email, password, redirect: false });
+        if (res?.error) {
+          window.location.assign("/signin?error=1");
+          return;
+        }
+        window.location.assign("/dashboard");
       }}
     >
       <h1>Sign in to SchoolManSys</h1>
