@@ -54,6 +54,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     session({ session, token }) {
       if (session.user) {
+        // Auth.js v5 does NOT map token.sub into session.user.id by default -
+        // every server-side context resolver needs the id, so set it here.
+        (session.user as { id?: string }).id = String(token.sub ?? "");
         (session.user as { isPlatformAdmin?: boolean }).isPlatformAdmin = Boolean(token.isPlatformAdmin);
         (session.user as { isParent?: boolean }).isParent = Boolean(token.isParent);
       }
