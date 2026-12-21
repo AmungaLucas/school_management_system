@@ -1,5 +1,5 @@
 /** /admissions/desk — AdmissionsDeskScreen loader (reference server page). */
-import { getTenantContext } from "../../../lib/tenancy/tenant-context.ts";
+import { ensureTenantContext } from "../../../lib/tenancy/ensure.ts";
 import { buildPrismaAdapter } from "../../../adapters/prisma-adapter.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { listApplicationDecisions, listApplications, listEnquiries } from "../../../modules/admissions/service.ts";
@@ -11,7 +11,7 @@ const S = (v: unknown): string => (v === null || v === undefined ? "" : String(v
 const Ns = (v: unknown): string | null => (v === null || v === undefined || v === "" ? null : String(v));
 
 export default async function AdmissionsDeskPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const ctx = await getTenantContext();
+  const ctx = await ensureTenantContext();
   const sp = await searchParams;
 
   const enquiryRows = (await listEnquiries(ctx, adapter, { page: 1, pageSize: 20 })).rows;

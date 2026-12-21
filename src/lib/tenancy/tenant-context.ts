@@ -45,6 +45,11 @@ export function runInTenantContext<T>(ctx: TenantContext, fn: () => Promise<T>):
   return storage.run(ctx, fn);
 }
 
+/** Server-component path: pin the context for the REST of the request. */
+export function enterWithTenantContext(ctx: TenantContext): void {
+  storage.enterWith(ctx);
+}
+
 /** Inside a request: throws when called outside a built context. */
 export function getTenantContext(): TenantContext {
   const ctx = storage.getStore();

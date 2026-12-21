@@ -1,5 +1,5 @@
 /** /team — TeamDirectoryScreen loader (reference server page). */
-import { getTenantContext } from "../../lib/tenancy/tenant-context.ts";
+import { ensureTenantContext } from "../../lib/tenancy/ensure.ts";
 import { buildPrismaAdapter } from "../../adapters/prisma-adapter.ts";
 import { prisma } from "../../lib/prisma.ts";
 import { listAuditTrail, listMemberships } from "../../modules/identity/service.ts";
@@ -12,7 +12,7 @@ const S = (v: unknown): string => (v === null || v === undefined ? "" : String(v
 const Ns = (v: unknown): string | null => (v === null || v === undefined || v === "" ? null : String(v));
 
 export default async function TeamPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const ctx = await getTenantContext();
+  const ctx = await ensureTenantContext();
   const sp = await searchParams;
 
   const membershipRows = (await listMemberships(ctx, adapter, { page: 1, pageSize: 50 })).rows;

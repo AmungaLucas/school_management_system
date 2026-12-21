@@ -5,7 +5,7 @@
  * the GuardianLink itself: the portal loaders scope every query to links the
  * signed-in guardian actually holds.
  */
-import { getTenantContext } from "../../lib/tenancy/tenant-context.ts";
+import { ensureTenantContext } from "../../lib/tenancy/ensure.ts";
 import { prismaAdapter } from "../../lib/api.ts";
 import { listChildrenForGuardian } from "../../modules/portal/service.ts";
 import { Page, Section, Table, Badge } from "../../ui/kit.tsx";
@@ -13,7 +13,7 @@ import { Page, Section, Table, Badge } from "../../ui/kit.tsx";
 export const dynamic = "force-dynamic";
 
 export default async function ParentHomePage() {
-  const ctx = await getTenantContext();
+  const ctx = await ensureTenantContext();
   const children = await listChildrenForGuardian(prismaAdapter, ctx.userId);
 
   return (

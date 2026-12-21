@@ -1,5 +1,5 @@
 /** /attendance/register — RegisterTakingScreen loader (reference server page). */
-import { getTenantContext } from "../../../lib/tenancy/tenant-context.ts";
+import { ensureTenantContext } from "../../../lib/tenancy/ensure.ts";
 import { buildPrismaAdapter } from "../../../adapters/prisma-adapter.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { listLearners } from "../../../modules/learners/service.ts";
@@ -11,7 +11,7 @@ const adapter = buildPrismaAdapter(prisma);
 const S = (v: unknown): string => (v === null || v === undefined ? "" : String(v));
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const ctx = await getTenantContext();
+  const ctx = await ensureTenantContext();
   const sp = await searchParams;
   const classes = await adapter.listClassGroups(ctx.tenantId);
   const classId = sp.classGroupId ?? classes[0]?.id ?? "";

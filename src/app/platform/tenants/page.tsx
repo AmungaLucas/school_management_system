@@ -2,7 +2,7 @@
  * /platform/tenants — PlatformConsoleScreen loader (reference server page).
  * Platform routes resolve the PLATFORM context, NOT the tenant context.
  */
-import { getPlatformContext } from "../../../modules/platform/context.ts";
+import { ensurePlatformContext } from "../../../lib/tenancy/ensure.ts";
 import { buildPrismaAdapter } from "../../../adapters/prisma-adapter.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { listTenants } from "../../../modules/platform/service.ts";
@@ -13,7 +13,7 @@ const adapter = buildPrismaAdapter(prisma);
 const S = (v: unknown): string => (v === null || v === undefined ? "" : String(v));
 
 export default async function PlatformTenantsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const ctx = await getPlatformContext();
+  const ctx = await ensurePlatformContext();
   const sp = await searchParams;
 
   const result = await listTenants(ctx, adapter, {

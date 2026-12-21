@@ -51,6 +51,11 @@ export function runInPlatformContext<T>(ctx: PlatformContext, fn: () => Promise<
   return storage.run(ctx, fn);
 }
 
+/** Server-component path: pin the platform context for the whole request. */
+export function enterWithPlatformContext(ctx: PlatformContext): void {
+  storage.enterWith(ctx);
+}
+
 /** Inside a request: throws when called outside a resolved platform context. */
 export function getPlatformContext(): PlatformContext {
   const ctx = storage.getStore();

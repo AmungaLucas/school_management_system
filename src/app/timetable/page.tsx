@@ -4,7 +4,7 @@
  * conflicts. Add-a-slot is a plain HTML form POST (no client JS); the route
  * answers with a redirect so the grid re-renders.
  */
-import { getTenantContext } from "../../lib/tenancy/tenant-context.ts";
+import { ensureTenantContext } from "../../lib/tenancy/ensure.ts";
 import { prismaAdapter } from "../../lib/api.ts";
 import { prisma } from "../../lib/prisma.ts";
 import { listTimetable } from "../../modules/school-structure/service.ts";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
 export default async function TimetablePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const ctx = await getTenantContext();
+  const ctx = await ensureTenantContext();
   if (!hasPerm(ctx.permissions, "school.settings.view")) return <ForbiddenCard what="the timetable" />;
 
   const sp = await searchParams;

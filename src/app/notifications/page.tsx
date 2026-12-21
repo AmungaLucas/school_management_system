@@ -3,7 +3,7 @@
  * alerts, payment confirmations, term notices) and inspect the ledger - the
  * compliance record of every message the school sent.
  */
-import { getTenantContext } from "../../lib/tenancy/tenant-context.ts";
+import { ensureTenantContext } from "../../lib/tenancy/ensure.ts";
 import { prismaAdapter } from "../../lib/api.ts";
 import { Page, Section, Table, Badge, formatDate, hasPerm } from "../../ui/kit.tsx";
 import { NotificationSendForm } from "./send-form.tsx";
@@ -12,7 +12,7 @@ import { ForbiddenCard } from "../forbidden.tsx";
 export const dynamic = "force-dynamic";
 
 export default async function NotificationsPage() {
-  const ctx = await getTenantContext();
+  const ctx = await ensureTenantContext();
   if (!hasPerm(ctx.permissions, "notifications.manage")) return <ForbiddenCard what="the notifications screen" />;
 
   const ledger = await prismaAdapter.listNotifications({ tenantId: ctx.tenantId, skip: 0, take: 50 });

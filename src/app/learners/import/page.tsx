@@ -2,7 +2,7 @@
  * CSV learner import screen (audit Ch.5 §5.4 P1) - the term-start onboarding
  * path. Permission gate mirrors the learners module: learners.create.
  */
-import { getTenantContext } from "../../../lib/tenancy/tenant-context.ts";
+import { ensureTenantContext } from "../../../lib/tenancy/ensure.ts";
 import { prismaAdapter } from "../../../lib/api.ts";
 import { Page, Section, hasPerm } from "../../../ui/kit.tsx";
 import { LearnerImportPanel } from "./import-panel.tsx";
@@ -11,7 +11,7 @@ import { ForbiddenCard } from "../../forbidden.tsx";
 export const dynamic = "force-dynamic";
 
 export default async function LearnerImportPage() {
-  const ctx = await getTenantContext();
+  const ctx = await ensureTenantContext();
   if (!hasPerm(ctx.permissions, "learners.create")) return <ForbiddenCard />;
   const classGroups = await prismaAdapter.listClassGroups(ctx.tenantId);
   return (

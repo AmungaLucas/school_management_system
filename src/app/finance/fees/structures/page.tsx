@@ -1,5 +1,5 @@
 /** /finance/fees/structures — FeeStructureBuilderScreen loader (reference page). */
-import { getTenantContext } from "../../../../lib/tenancy/tenant-context.ts";
+import { ensureTenantContext } from "../../../../lib/tenancy/ensure.ts";
 import { buildPrismaAdapter } from "../../../../adapters/prisma-adapter.ts";
 import { prisma } from "../../../../lib/prisma.ts";
 import { listStructures } from "../../../../modules/fees/service.ts";
@@ -11,7 +11,7 @@ const S = (v: unknown): string => (v === null || v === undefined ? "" : String(v
 const Nnum = (v: unknown): number => (typeof v === "number" ? v : Number(v) || 0);
 
 export default async function FeeStructuresPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const ctx = await getTenantContext();
+  const ctx = await ensureTenantContext();
   const sp = await searchParams;
   const terms = (await adapter.listTerms(ctx.tenantId)).map((t) => ({ id: t.id, name: t.name }));
   const classGroups = (await adapter.listClassGroups(ctx.tenantId)).map((c) => ({ id: c.id, name: c.name }));

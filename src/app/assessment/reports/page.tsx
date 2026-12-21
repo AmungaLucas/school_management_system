@@ -5,7 +5,7 @@
  * assessment periods and maps averages to the school's grading bands. Print
  * (Ctrl+P / Cmd+P) produces the paper copy for the term meeting.
  */
-import { getTenantContext } from "../../../lib/tenancy/tenant-context.ts";
+import { ensureTenantContext } from "../../../lib/tenancy/ensure.ts";
 import { prismaAdapter } from "../../../lib/api.ts";
 import { listLearners } from "../../../modules/learners/service.ts";
 import { termReportCard } from "../../../modules/assessment/report-card.ts";
@@ -16,7 +16,7 @@ import { PrintButton } from "./print-button.tsx";
 export const dynamic = "force-dynamic";
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const ctx = await getTenantContext();
+  const ctx = await ensureTenantContext();
   if (!hasPerm(ctx.permissions, "assessment.reports.view")) return <ForbiddenCard what="report cards" />;
 
   const sp = await searchParams;

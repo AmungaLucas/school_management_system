@@ -1,5 +1,5 @@
 /** /learners/[id] — LearnerDetailScreen loader (reference server page). */
-import { getTenantContext } from "../../../lib/tenancy/tenant-context.ts";
+import { ensureTenantContext } from "../../../lib/tenancy/ensure.ts";
 import { buildPrismaAdapter } from "../../../adapters/prisma-adapter.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { getLearner } from "../../../modules/learners/service.ts";
@@ -11,7 +11,7 @@ const S = (v: unknown): string => (v === null || v === undefined ? "" : String(v
 const Ns = (v: unknown): string | null => (v === null || v === undefined || v === "" ? null : String(v));
 
 export default async function LearnerDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const ctx = await getTenantContext();
+  const ctx = await ensureTenantContext();
   const { id } = await params;
   const learner = await getLearner(ctx, adapter, id) as Record<string, unknown>;
   const classGroups = await adapter.listClassGroups(ctx.tenantId);

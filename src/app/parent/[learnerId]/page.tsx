@@ -4,7 +4,7 @@
  * service throws NotFound unless the signed-in guardian is linked to this
  * learner, so URL guessing never crosses a family boundary.
  */
-import { getTenantContext } from "../../../lib/tenancy/tenant-context.ts";
+import { ensureTenantContext } from "../../../lib/tenancy/ensure.ts";
 import { prismaAdapter } from "../../../lib/api.ts";
 import { childFeeSummary, childAttendanceSummary, childResultsSummary } from "../../../modules/portal/service.ts";
 import { Page, Section, Table, Money, Badge, formatDate } from "../../../ui/kit.tsx";
@@ -21,7 +21,7 @@ export default async function ParentLearnerPage({
 }) {
   const { learnerId } = await params;
   const sp = await searchParams;
-  const ctx = await getTenantContext();
+  const ctx = await ensureTenantContext();
 
   let fees: Awaited<ReturnType<typeof childFeeSummary>> | null = null;
   let attendance: Awaited<ReturnType<typeof childAttendanceSummary>> | null = null;
